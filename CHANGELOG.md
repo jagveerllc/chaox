@@ -2,7 +2,7 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
-## Unreleased
+## 0.39.0 (2026-12-27)
 
 - **One person can no longer keep everybody else's code checks waiting.** The places for checks are shared: a person gets at most half of
   them at a time, and a free place goes to whoever has the fewest checks running. The checks that run code add up to at most 10 minutes an hour
