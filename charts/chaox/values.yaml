@@ -329,6 +329,8 @@ backend:
       memory: 256Mi
     limits:
       memory: 1Gi
+  # The most /tmp may hold. A pod that writes more is replaced, so that it can't fill its machine's disk.
+  tmpSizeLimit: 1Gi
   podAnnotations: {}
   podLabels: {}
   nodeSelector: {}
@@ -398,7 +400,7 @@ frontend:
       memory: 32Mi
     limits:
       memory: 128Mi
-  # Backend URL nginx proxies /api/ and /health/ to. When empty, the chart
+  # Backend URL nginx proxies /api/ to. When empty, the chart
   # points it at the backend Service if neither ingress nor httpRoute is
   # enabled (so `kubectl port-forward` to the frontend works), and disables
   # the proxy otherwise, because the Ingress/HTTPRoute routes /api.
@@ -645,11 +647,11 @@ httpRoute:
 networkPolicy:
   enabled: false
   # Peers allowed to reach the API and frontend, e.g. the ingress controller
-  # namespace. Empty allows all sources.
+  # namespace. Empty allows all sources, but the API is open to them only if
+  # an Ingress or HTTPRoute is on: otherwise only the frontend asks it.
   ingressFrom: []
   # Let the API reach the internet (AI providers, OIDC discovery).
-  # Cloud metadata (169.254.169.254, 169.254.169.252, fd00:ec2::254) is
-  # always excluded; see allowMetadataServer.
+  # The cloud's metadata server is always excluded; see allowMetadataServer.
   allowExternalEgress: true
   # Let the API and cloudrunner reach the cloud metadata server
   # (169.254.169.254:80, and GKE's 169.254.169.252:988), which workload

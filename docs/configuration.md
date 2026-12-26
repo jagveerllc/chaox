@@ -155,10 +155,10 @@ The web app's container is nginx on port 8080. The chart sets these.
 
 | Variable | Default | Helm | Meaning |
 | --- | --- | --- | --- |
-| `API_UPSTREAM` | empty | `frontend.apiUpstream` | Send `/api/`, `/mcp` and `/health/` to this address. Empty when an Ingress does it |
+| `API_UPSTREAM` | empty | `frontend.apiUpstream` | Send `/api/` and `/mcp` to this address. Empty when an Ingress does it |
 | `PAGE_HEAD_UPSTREAM` | `API_UPSTREAM` | the backend, or `frontend.apiUpstream` | Where nginx gets the [heads of public pages](self-hosting.md#search-engines-and-link-previews), `/robots.txt` and `/sitemap.xml` |
 | `PLAYER_ORIGIN` | empty | `config.playerOrigin` | The same as `App:PlayerOrigin` |
-| `CSP_CONNECT_SRC` | empty | `frontend.csp.connectSrc` | Origins that the browser may call. It needs the sign-in's and the account center's, which the chart adds |
+| `CSP_CONNECT_SRC` | empty | `frontend.csp.connectSrc` | Origins that the browser may call. It needs the sign-in's, which the chart adds |
 | `CSP_FRAME_SRC`, `CSP_SCRIPT_SRC` | empty | `frontend.csp.frameSrc`, `scriptSrc` | More origins for frames and scripts |
 | `CSP_EMBED_FRAME_ANCESTORS` | `*` | `frontend.csp.embedFrameAncestors` | Sites that may [embed](self-hosting.md#embedding-simulations-on-other-sites) a public simulation. `'self'` for none |
 

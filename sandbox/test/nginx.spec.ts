@@ -176,12 +176,9 @@ test('Brotli siblings: nginx serves a .br file by name, as the file it stands fo
   expect(server).toContain("/\\bimmutable\\b/.test(headers['Cache-Control'] ?? '') && existsSync(`${file}.br`)");
 });
 
-test('nginx proxies only requests sent for /api/ and /health/, and refuses encoded separators under /player/', () => {
-  for (const prefix of ['api', 'health']) {
-    expect(template).toMatch(
-      new RegExp(`location \\^~ /${prefix}/ \\{[^}]*if \\(\\$request_uri !~ "\\^/${prefix}/"\\) \\{\\s*return 404;`),
-    );
-  }
+test('nginx proxies only requests sent for /api/, and refuses encoded separators under /player/', () => {
+  expect(template).toMatch(/location \^~ \/api\/ \{[^}]*if \(\$request_uri !~ "\^\/api\/"\) \{\s*return 404;/);
+  expect(template).toMatch(/location \^~ \/health\/ \{\s*return 404;/);
   expect(template).toContain('if ($request_uri ~* "^/player/[^?]*%(?:2f|5c|2e)") {');
   const server = readFileSync(new URL('server.mjs', import.meta.url), 'utf8');
   expect(server).toContain('const ENCODED_SEPARATOR = /^\\/player\\/[^?]*%(?:2f|5c|2e)/i;');

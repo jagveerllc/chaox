@@ -5,6 +5,9 @@
 # NGINX_LOCAL_RESOLVERS are substituted (see NGINX_ENVSUBST_FILTER in the Dockerfile); every other
 # $name below is an nginx variable.
 
+# What the access log says of a request (requests, in the servers below).
+include /etc/nginx/snippets/request-log.conf;
+
 # The maps and named captures below are more variables than nginx makes room for by itself (it warns at each start).
 variables_hash_max_size 2048;
 
@@ -108,28 +111,14 @@ map "$chaox_site:$uri" $chaox_site_allowed {
     default 1;
 }
 
-# Signed links (/api/runs/{id}/files/...?exp=&sig=, /api/runs/{id}/data?..., data files'
-# /api/simulations/{id}/data/{name}?version=&exp=&sig=, sweep results /api/sweeps/{id}/results?...&exp=&sig=) are
-# bearer credentials until they expire: the access log writes their path without the query, and so it does for any
-# other /api/ request whose query carries a sig.
-map $request_uri $chaox_logged_uri {
-    "~^(?<chaox_signed_path>/api/runs/[^?]+)\?" "$chaox_signed_path?<query omitted>";
-    "~^(?<chaox_signed_data>/api/simulations/[^/?]+/data/[^?]+)\?" "$chaox_signed_data?<query omitted>";
-    "~^(?<chaox_signed_sweep>/api/sweeps/[^?]+)\?" "$chaox_signed_sweep?<query omitted>";
-    "~^(?<chaox_signed_any>/api/[^?]*)\?(?:.*&)?sig=" "$chaox_signed_any?<query omitted>";
-    default $request_uri;
-}
-log_format chaox '$remote_addr - $remote_user [$time_local] "$request_method $chaox_logged_uri $server_protocol" '
-                 '$status $body_bytes_sent "$http_referer" "$http_user_agent" "$http_x_forwarded_for"';
-
 server {
     listen 8080;
-    access_log /var/log/nginx/access.log chaox;
     server_name _;
     root /usr/share/nginx/html;
     index index.html;
 
     server_tokens off;
+    access_log /var/log/nginx/access.log requests;
     absolute_redirect off;
 
     # Access tokens carry the workspaces claim (one product's entitlements for
@@ -160,14 +149,12 @@ server {
 
     # Backend routes when API_UPSTREAM is set (compose, or Kubernetes without
     # an Ingress/HTTPRoute): /api/, the MCP endpoint /mcp and its OAuth
-    # metadata (/.well-known/oauth-protected-resource[/mcp]). /health/ is
-    # proxied too so the stack can be checked through this port; the backend
-    # only reports statuses there. The chart's Ingress and HTTPRoute route the
-    # same paths, except /health/.
+    # metadata (/.well-known/oauth-protected-resource[/mcp]). The chart's
+    # Ingress and HTTPRoute route the same paths.
     #
     # nginx decodes %2F and resolves ".." before it picks a location, so a request sent for
     # /player/runtime/..%2f..%2fapi/... would land here, and the player's CSP allows /player/ paths:
-    # only requests sent for /api/ and /health/ themselves are proxied.
+    # only requests sent for /api/ itself are proxied.
     location ^~ /api/ {
         if ($request_uri !~ "^/api/") {
             return 404;
@@ -176,6 +163,10 @@ server {
         # 30 MB by default, and each route sets its own cap.
         client_max_body_size 32m;
         include /etc/nginx/snippets/api-proxy.conf;
+        # Only the cloudrunner calls these two, and it asks the API itself.
+        location ~* ^/api/runs/[^/]+/(?:callback|llm)/?$ {
+            return 404;
+        }
     }
     # MCP (Streamable HTTP): JSON or a server-sent event stream, streamed as it
     # comes (api-proxy.conf turns buffering off; gzip would hold events back).
@@ -201,12 +192,9 @@ server {
         add_header Referrer-Policy "no-referrer" always;
         include /etc/nginx/snippets/api-proxy.conf;
     }
+    # The API's own checks say which of its parts work: whoever runs the app asks the container or the pod itself.
     location ^~ /health/ {
-        access_log off;
-        if ($request_uri !~ "^/health/") {
-            return 404;
-        }
-        include /etc/nginx/snippets/api-proxy.conf;
+        return 404;
     }
 
     # The player page and its runtime (sandbox/dist): Pyodide, the wheels and a chaox wheel, about 37 MB,
@@ -218,7 +206,7 @@ server {
     }
     # Nothing under /player/ has an encoded slash, backslash or dot in its name; such a path is an attempt
     # to leave the paths the player's CSP allows. (Checked on the raw path, before nginx decodes it and picks
-    # a location; the query string isn't looked at.) The guards on /api/ and /health/ below are what keep
+    # a location; the query string isn't looked at.) The guard on /api/ above is what keeps
     # such requests from the API; this one refuses them early.
     if ($request_uri ~* "^/player/[^?]*%(?:2f|5c|2e)") {
         return 400;

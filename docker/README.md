@@ -82,7 +82,7 @@ are substituted:
 
 | Variable | |
 |---|---|
-| `API_UPSTREAM` | Backend base URL. When set (compose), nginx proxies `/api/` and `/health/` to it with buffering off (server-sent events). Empty (Kubernetes with an Ingress or HTTPRoute) disables the proxy |
+| `API_UPSTREAM` | Backend base URL. When set (compose), nginx proxies `/api/` to it with buffering off (server-sent events). Empty (Kubernetes with an Ingress or HTTPRoute) disables the proxy |
 | `CSP_CONNECT_SRC`, `CSP_FRAME_SRC`, `CSP_SCRIPT_SRC` | Extra Content-Security-Policy sources, space separated, such as the origin of Accounts' sign-in |
 
 The base policy is `default-src 'self'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com` with
@@ -99,8 +99,8 @@ host the browser used (`Host`) with `/player/` paths, `nosniff` and
 `Access-Control-Allow-Origin: *` for its opaque origin. A reverse proxy in front must pass the original
 `Host` header including its port, and Chaox must be opened at a host name or IPv4 address; otherwise
 the page can't load its scripts and shows an error. Because nginx decodes `%2F` and `..` before it routes, it
-refuses encoded slashes, backslashes and dots under `/player/`, and proxies `/api/` and `/health/` only for
-requests sent for those paths. Its
+refuses encoded slashes, backslashes and dots under `/player/`, and proxies `/api/` only for
+requests sent for that path. Its
 versioned and hashed files are cached as immutable and served from `.gz` siblings (`gzip_static`), or from `.br` ones
 for scripts and WebAssembly when the browser accepts Brotli (picked by name, as the image's nginx has no Brotli
 module: `snippets/player-brotli.conf`). Building

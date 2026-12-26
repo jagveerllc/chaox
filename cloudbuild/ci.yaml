@@ -43,7 +43,7 @@ timeout: 4800s
 steps:
   # The checks of the source files come before anything writes to the checkout. Then what the other steps use.
   - id: scripts
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
+    name: gcr.io/cloud-builders/docker:29@sha256:d495d41c3986504a473c0dc0cc39c01139f62451b2b3112b6ff31fe11ae499d5
     entrypoint: bash
     args:
       - -c
@@ -58,7 +58,7 @@ steps:
 
   - id: images
     waitFor: [scripts]
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
+    name: gcr.io/cloud-builders/docker:29@sha256:d495d41c3986504a473c0dc0cc39c01139f62451b2b3112b6ff31fe11ae499d5
     entrypoint: bash
     args:
       - -c
@@ -118,7 +118,7 @@ steps:
 
   - id: chart
     waitFor: [scripts]
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
+    name: gcr.io/cloud-builders/docker:29@sha256:d495d41c3986504a473c0dc0cc39c01139f62451b2b3112b6ff31fe11ae499d5
     entrypoint: bash
     args:
       - -c
@@ -139,7 +139,7 @@ steps:
   # On the build VM's 127.0.0.1, with the web app's packages: the stand-in for Accounts is one of them.
   - id: stack
     waitFor: [images, web]
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
+    name: gcr.io/cloud-builders/docker:29@sha256:d495d41c3986504a473c0dc0cc39c01139f62451b2b3112b6ff31fe11ae499d5
     entrypoint: bash
     args:
       - -c
@@ -153,7 +153,7 @@ steps:
   # Test results, whatever the checks found.
   - id: reports
     waitFor: [node, go, python, chart, backend, stack]
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
+    name: gcr.io/cloud-builders/docker:29@sha256:d495d41c3986504a473c0dc0cc39c01139f62451b2b3112b6ff31fe11ae499d5
     entrypoint: bash
     args:
       - -c
@@ -162,7 +162,7 @@ steps:
         reports
 
   - id: ci-verified
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
+    name: gcr.io/cloud-builders/docker:29@sha256:d495d41c3986504a473c0dc0cc39c01139f62451b2b3112b6ff31fe11ae499d5
     entrypoint: bash
     args:
       - -c

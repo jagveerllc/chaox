@@ -211,7 +211,7 @@ services:
       start_period: 120s
       start_interval: 2s
 
-  # Web app. Proxies /api/ and /health/ to the backend.
+  # Web app. Proxies /api/ and /mcp to the backend.
   frontend:
     image: chaox-frontend:local
     build:
@@ -221,8 +221,9 @@ services:
     restart: unless-stopped
     environment:
       API_UPSTREAM: http://backend:8080
-      # The browser signs in at the issuer and asks the account center for alerts.
-      CSP_CONNECT_SRC: ${ACCOUNTS_ISSUER:-}/
+      # What the browser may call besides the app: sign-in, which is everything below the issuer's address (also if that
+      # has no slash at its end). Nothing while it isn't set.
+      CSP_CONNECT_SRC: ${ACCOUNTS_ISSUER:+${ACCOUNTS_ISSUER}/ ${ACCOUNTS_ISSUER}}
       # The player page's own origin (docs/self-hosting.md); empty serves it at /player/ here.
       PLAYER_ORIGIN: ${PLAYER_ORIGIN:-}
     ports:

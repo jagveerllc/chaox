@@ -332,8 +332,8 @@ What Pyodide needs, and nothing more: `'wasm-unsafe-eval'` (it compiles WebAssem
 **Encoded paths.** Chromium compares a URL with a CSP path segment by segment, percent-decoding each segment:
 `/player/runtime/..%2f..%2fapi/whoami` is a path under `/player/runtime/` with an odd segment `../../api`, so
 the CSP allows it. nginx then decodes `%2F` into a separator and resolves `..` before it picks a location, so
-the request would land on the API. What keeps it from the API are the guards on nginx's `/api/` and `/health/`
-locations: they proxy only requests whose raw path (`$request_uri`) starts with that prefix. nginx also refuses
+the request would land on the API. What keeps it from the API is the guard on nginx's `/api/`
+location: it proxies only requests whose raw path (`$request_uri`) starts with that prefix. nginx also refuses
 encoded slashes, backslashes and dots in a `/player/` path (not its query string), which stops such requests
 early. Another proxy or ingress in front that decodes paths before routing could still send such a request to
 the API: **path restrictions are best-effort**. For a

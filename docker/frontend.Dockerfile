@@ -13,7 +13,7 @@
 # (environment variables):
 #
 #   API_UPSTREAM     Backend base URL (scheme://host:port). When set, nginx
-#                    proxies /api/ and /health/ to it. Leave empty when an
+#                    proxies /api/ to it. Leave empty when an
 #                    Ingress or HTTPRoute routes /api to the backend.
 #   PAGE_HEAD_UPSTREAM  Where the heads of public pages, robots.txt and the
 #                    sitemap come from. Empty uses API_UPSTREAM.
