@@ -440,16 +440,19 @@ test.describe('accessibility', () => {
     await playerReady(page);
     await expectAccessible(page, 'embed, player');
 
+    // The person's token lasts five minutes, and this test can take longer.
+    const owner = await accounts.signIn(person.username);
+
     // Behind secret links: a draft, a run and a sweep, each with a comment by someone who has the link.
     const guest = await accounts.newPerson();
-    const runs = await person.api.get(`/api/simulations/${simulationId}/runs`);
+    const runs = await owner.get(`/api/simulations/${simulationId}/runs`);
     const [run] = ((await runs.json()) as { items: { id: string }[] }).items;
     for (const [kind, item, path] of [
       ['draft', {}, `simulations/${simulationId}`],
       ['run', { runId: run!.id }, `runs/${run!.id}`],
       ['sweep', { sweepId }, `sweeps/${sweepId}`],
     ] as const) {
-      const made = await person.api.post(`/api/simulations/${simulationId}/links`, { data: item });
+      const made = await owner.post(`/api/simulations/${simulationId}/links`, { data: item });
       const { url } = (await made.json()) as { url: string };
       const comment = await guest.api.post(`/api/${path}/comments`, {
         headers: { 'X-Chaox-Link': new URL(url).hash.slice(1) },
@@ -477,7 +480,7 @@ test.describe('accessibility', () => {
 
     // A class: where the guest takes a copy, the teacher's list of copies, and what was changed in one.
     const classes = `/api/simulations/${simulationId}/classes`;
-    const made = await person.api.post(classes, { data: { name: 'Physics 101' } });
+    const made = await owner.post(classes, { data: { name: 'Physics 101' } });
     const { id: classId, url: classUrl } = (await made.json()) as { id: string; url: string };
     await page.goto(classUrl);
     await expect(page.getByTestId('take-copy')).toBeVisible();
@@ -510,7 +513,7 @@ test.describe('accessibility', () => {
     await expect(replay.getByTestId('comments').getByRole('article')).toBeVisible();
     await expect(replay.getByRole('heading', { name: 'Comments' })).toBeFocused();
     await expectAccessible(page, 'replay with comments');
-    const own = await person.api.post(`/api/runs/${run!.id}/comments`, { data: { text: 'Mine.' } });
+    const own = await owner.post(`/api/runs/${run!.id}/comments`, { data: { text: 'Mine.' } });
     expect(own.ok()).toBeTruthy();
     await page.goto('/settings/comments');
     await expect(page.getByTestId('own-comments').locator('> li')).toHaveCount(1);
@@ -532,7 +535,7 @@ test.describe('accessibility', () => {
 
     // What a connected assistant asks the person to approve.
     const { structuredContent } = await callMcpTool(
-      person.api,
+      owner,
       'propose_run',
       { simulation_id: simulationId, steps: 5, params: { n: 20 } },
       await accounts.assistant(person, `${baseURL}/mcp`)
