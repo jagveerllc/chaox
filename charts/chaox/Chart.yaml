@@ -7,22 +7,22 @@ type: application
 version: 0.1.0
 appVersion: "0.1.0"
 kubeVersion: ">=1.27.0-0"
-home: https://github.com/jzingh98/chaox
-icon: https://raw.githubusercontent.com/jzingh98/chaox/main/spa/chaox/public/favicon.svg
+home: https://github.com/jagveerllc/chaox
+icon: https://raw.githubusercontent.com/jagveerllc/chaox/main/spa/chaox/public/favicon.svg
 sources:
-  - https://github.com/jzingh98/chaox
+  - https://github.com/jagveerllc/chaox
 keywords:
   - chaox
   - simulation
   - python
   - agent-based-model
 maintainers:
-  - name: jzingh98
-    url: https://github.com/jzingh98
+  - name: jagveerllc
+    url: https://github.com/jagveerllc
 annotations:
   artifacthub.io/license: AGPL-3.0-only
   artifacthub.io/links: |
     - name: Documentation
-      url: https://github.com/jzingh98/chaox/blob/main/docs/self-hosting.md
+      url: https://github.com/jagveerllc/chaox/blob/main/docs/self-hosting.md
     - name: Configuration reference
-      url: https://github.com/jzingh98/chaox/blob/main/docs/configuration.md
+      url: https://github.com/jagveerllc/chaox/blob/main/docs/configuration.md

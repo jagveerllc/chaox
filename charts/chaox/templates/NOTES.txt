@@ -35,4 +35,4 @@ Server runs execute untrusted Python as Kubernetes Jobs in namespace "{{ include
 {{- end }}
 {{- end }}
 
-Documentation: https://github.com/jzingh98/chaox/tree/main/docs
+Documentation: https://github.com/jagveerllc/chaox/tree/main/docs

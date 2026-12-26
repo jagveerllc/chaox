@@ -355,7 +355,7 @@ on where it stopped. If your plans delete runs after a while, run the script aga
 Back up PostgreSQL and the bucket from the same time. The database lists each version's files and each run's
 recording, and the bucket holds their bytes. Try a restore on a separate installation.
 
-Read the [release notes](https://github.com/jzingh98/chaox/blob/main/CHANGELOG.md) and back up before an upgrade.
+Read the [release notes](https://github.com/jagveerllc/chaox/blob/main/CHANGELOG.md) and back up before an upgrade.
 Images and chart have the same version. Migrations only go forward, so `helm rollback` doesn't undo them. Upgrade one
 minor release at a time, or set `backend.strategy.type=Recreate` to skip some, because the old and the new API share
 the database for a moment.
