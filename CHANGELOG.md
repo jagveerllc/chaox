@@ -1,6 +1,6 @@
 # Changelog
 
-Changes for people using Chaox, agents and self-hosters. Releases before 0.3.0 have their notes on GitHub.
+Changes for people using Chaox, agents and self-hosters.
 
 ## Unreleased
 
