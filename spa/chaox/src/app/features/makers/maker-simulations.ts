@@ -1,6 +1,6 @@
 import { Component, effect, inject, input, untracked } from '@angular/core';
-import { LoadMore, pagedList } from '@jagveer/platform/lists';
-import { LoadErrorComponent } from '@jagveer/platform/ui';
+import { LoadMore, pagedList } from '@jagveerllc/platform/lists';
+import { LoadErrorComponent } from '@jagveerllc/platform/ui';
 import { firstValueFrom } from 'rxjs';
 import type { SimulationSummary } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';

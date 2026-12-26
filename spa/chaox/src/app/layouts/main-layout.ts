@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
-import { AuthService } from '@jagveer/platform/auth';
-import { Notifications } from '@jagveer/platform/notifications';
-import { AppShell, type NavItem } from '@jagveer/platform/shell';
+import { AuthService } from '@jagveerllc/platform/auth';
+import { Notifications } from '@jagveerllc/platform/notifications';
+import { AppShell, type NavItem } from '@jagveerllc/platform/shell';
 import { APP_CONFIG, agentRunsEnabled } from '@/core/settings';
 import { WorkspaceService } from '@/core/workspace.service';
 

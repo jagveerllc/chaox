@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { StubAuthProvider } from '@jagveer/platform/testing';
-import { ConfirmService } from '@jagveer/platform/ui';
+import { StubAuthProvider } from '@jagveerllc/platform/testing';
+import { ConfirmService } from '@jagveerllc/platform/ui';
 import type { ItemComment } from '@/api/types';
 import { answered, provideTestChaox } from '@/core/testing';
 import { CommentsComponent } from './comments.component';

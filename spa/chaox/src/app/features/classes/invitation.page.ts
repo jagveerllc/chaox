@@ -1,9 +1,9 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthService } from '@jagveer/platform/auth';
-import { errorMessage, isNotFound } from '@jagveer/platform/http';
-import { PageTitle } from '@jagveer/platform/shell';
+import { AuthService } from '@jagveerllc/platform/auth';
+import { errorMessage, isNotFound } from '@jagveerllc/platform/http';
+import { PageTitle } from '@jagveerllc/platform/shell';
 import { firstValueFrom } from 'rxjs';
 import type { ClassInvitation } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';

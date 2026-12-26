@@ -1,5 +1,5 @@
 import { Component, DOCUMENT, computed, inject, input } from '@angular/core';
-import { Markdown } from '@jagveer/platform/markdown';
+import { Markdown } from '@jagveerllc/platform/markdown';
 import { GuideLiveComponent } from './guide-live.component';
 import { guideParts } from './guide-parts';
 

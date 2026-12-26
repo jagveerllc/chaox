@@ -13,8 +13,8 @@ import { ActivatedRoute } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { errorMessage } from '@jagveer/platform/http';
-import { LoadErrorComponent } from '@jagveer/platform/ui';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { LoadErrorComponent } from '@jagveerllc/platform/ui';
 
 import { ApiService } from '@/core/services/api.service';
 import type { SimulationDetail, SimulationVersionDetail } from '@/api/types';

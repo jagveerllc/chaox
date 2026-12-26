@@ -1,9 +1,9 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { RegionDatePipe } from '@jagveer/platform/i18n';
-import { LoadMore, pagedList } from '@jagveer/platform/lists';
-import { ConfirmService, LoadErrorComponent, ToastService } from '@jagveer/platform/ui';
+import { RegionDatePipe } from '@jagveerllc/platform/i18n';
+import { LoadMore, pagedList } from '@jagveerllc/platform/lists';
+import { ConfirmService, LoadErrorComponent, ToastService } from '@jagveerllc/platform/ui';
 import type { DeletedSimulation } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';
 import { WorkspaceService } from '@/core/workspace.service';

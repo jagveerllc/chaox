@@ -16,21 +16,21 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { APP_CONFIG } from '@/core/settings';
-import { PageTitle } from '@jagveer/platform/shell';
+import { PageTitle } from '@jagveerllc/platform/shell';
 import { SimulationStore } from '@/core/stores';
 import { CodeEditorComponent } from '@/shared/components';
 import type { LineMarker } from '@/shared/components/code-editor/code-editor.component';
 import { ApiService } from '@/core/services/api.service';
-import { HiddenNotice, ReportButton } from '@jagveer/platform/accounts';
-import { AuthService } from '@jagveer/platform/auth';
-import { RegionDatePipe } from '@jagveer/platform/i18n';
-import { ProfileName } from '@jagveer/platform/profiles';
+import { HiddenNotice, ReportButton } from '@jagveerllc/platform/accounts';
+import { AuthService } from '@jagveerllc/platform/auth';
+import { RegionDatePipe } from '@jagveerllc/platform/i18n';
+import { ProfileName } from '@jagveerllc/platform/profiles';
 import {
   LoadErrorComponent,
   TabDirective,
   TabListDirective,
   ToastService,
-} from '@jagveer/platform/ui';
+} from '@jagveerllc/platform/ui';
 import type { Run, SimulationError } from '@/api/types';
 import { ForkService } from './fork';
 import { LivePlayerComponent } from './live-player.component';

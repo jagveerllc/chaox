@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { ConfirmService, LinkSharing } from '@jagveer/platform/ui';
+import { ConfirmService, LinkSharing } from '@jagveerllc/platform/ui';
 import type { SecretLink } from '@/api/types';
 import { answered, provideTestChaox } from '@/core/testing';
 import { SecretLinkButtonComponent } from './secret-link-button.component';

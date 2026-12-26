@@ -2,7 +2,7 @@
 
 An Angular 22 app: standalone components, signals, Tailwind 4 and CodeMirror. What it does is in the
 [user guides](../../docs/getting-started.md). Sign-in, the header and menus, API keys, settings, dialogs and the design
-come from the shared packages (`@jagveer/platform`, `@jagveer/design`). Change them there.
+come from the shared packages (`@jagveerllc/platform`, `@jagveerllc/design`). Change them there.
 
 | Folder | What is in it |
 |---|---|

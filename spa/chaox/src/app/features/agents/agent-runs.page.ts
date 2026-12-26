@@ -11,11 +11,11 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
-import { RegionDatePipe } from '@jagveer/platform/i18n';
-import { LoadMore } from '@jagveer/platform/lists';
+import { RegionDatePipe } from '@jagveerllc/platform/i18n';
+import { LoadMore } from '@jagveerllc/platform/lists';
 import { APP_CONFIG } from '@/core/settings';
 import { ApiService } from '@/core/services/api.service';
-import { ToastService, ConfirmDialogComponent, LoadErrorComponent } from '@jagveer/platform/ui';
+import { ToastService, ConfirmDialogComponent, LoadErrorComponent } from '@jagveerllc/platform/ui';
 import { liveList } from '@/core/live-list';
 import { WorkspaceService } from '@/core/workspace.service';
 import { CopyFallbackComponent } from '@/features/simulations/copy-fallback.component';

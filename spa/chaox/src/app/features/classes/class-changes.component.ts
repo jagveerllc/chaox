@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { LoadErrorComponent } from '@jagveer/platform/ui';
+import { LoadErrorComponent } from '@jagveerllc/platform/ui';
 import type { DataFile, SharedItem } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';
 import { dataFileChanges, dataFileChangesText } from '@/features/versions/versions';

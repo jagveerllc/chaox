@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpEventType } from '@angular/common/http';
 import { filter, firstValueFrom } from 'rxjs';
-import { errorMessage } from '@jagveer/platform/http';
-import { ToastService } from '@jagveer/platform/ui';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { ToastService } from '@jagveerllc/platform/ui';
 import type { DataFile } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';
 

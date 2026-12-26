@@ -9,6 +9,8 @@ updates:
     schedule:
       interval: weekly
     ignore:
+      # The shared packages for npm and NuGet move together, by hand.
+      - dependency-name: "@jagveerllc/*"
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
     groups:

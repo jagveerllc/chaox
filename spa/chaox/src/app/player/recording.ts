@@ -3,7 +3,7 @@
  * form, and fetching a saved run's files for a lazy replay.
  */
 import type { Observable } from 'rxjs';
-import { errorMessage } from '@jagveer/platform/http';
+import { errorMessage } from '@jagveerllc/platform/http';
 import { isArrayBuffer, isRecordingPath } from './protocol';
 import type { RecordingFetcher } from './player-host';
 

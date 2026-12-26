@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
-import type { Workspace } from '@jagveer/platform/shell';
+import type { Workspace } from '@jagveerllc/platform/shell';
 import { provideTestChaox, testWorkspace } from '@/core/testing';
 import { ChaoxApiKeysPage } from './api-keys.page';
 

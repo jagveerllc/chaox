@@ -8,11 +8,11 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RegionDatePipe } from '@jagveer/platform/i18n';
+import { RegionDatePipe } from '@jagveerllc/platform/i18n';
 import { ApiService } from '@/core/services/api.service';
 import { CodeEditorComponent } from '@/shared/components/code-editor';
 import { CodeDiffComponent } from '@/shared/components/code-diff';
-import { Dialog, TabListDirective } from '@jagveer/platform/ui';
+import { Dialog, TabListDirective } from '@jagveerllc/platform/ui';
 import type { SimulationVersion } from '@/api/types';
 import {
   EDITOR_SIDE,

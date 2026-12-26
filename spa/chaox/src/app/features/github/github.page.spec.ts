@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, type TestRequest } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { StubAuthProvider } from '@jagveer/platform/testing';
+import { StubAuthProvider } from '@jagveerllc/platform/testing';
 import { answered, provideTestChaox, testWorkspace } from '@/core/testing';
 import { fakePlayerPages } from '@/player/player.testing';
 import { stubGitHub } from './github.testing';

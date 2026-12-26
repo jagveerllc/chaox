@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationStart, Router, UrlTree } from '@angular/router';
-import { AuthService } from '@jagveer/platform/auth';
+import { AuthService } from '@jagveerllc/platform/auth';
 import { WorkspaceService } from '@/core/workspace.service';
 
 export interface GalleryPosition {

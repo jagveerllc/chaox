@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { StubAuthProvider } from '@jagveer/platform/testing';
+import { StubAuthProvider } from '@jagveerllc/platform/testing';
 import { type TestOptions, provideTestChaox } from '@/core/testing';
 import { MainLayout } from './main-layout';
 

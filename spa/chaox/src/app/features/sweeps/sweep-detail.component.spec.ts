@@ -2,7 +2,7 @@ import { provideTestChaox } from '@/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { ToastService } from '@jagveer/platform/ui';
+import { ToastService } from '@jagveerllc/platform/ui';
 import type { Run, RunStatus, Sweep, SweepRunRow } from '@/api/types';
 import { CommentsComponent } from '@/features/comments/comments.component';
 import { EndNotices } from '@/features/simulations/end-notices';

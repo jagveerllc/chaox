@@ -1,5 +1,5 @@
-import { type PlatformConfig, platformConfigToken } from '@jagveer/platform/config';
-import type { AiModel } from '@jagveer/platform/shell';
+import { type PlatformConfig, platformConfigToken } from '@jagveerllc/platform/config';
+import type { AiModel } from '@jagveerllc/platform/shell';
 
 /** Chaox's own part of `GET /api/config`: what this installation has. A workspace's plan can allow less. */
 export interface Settings {

@@ -1,5 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { ConfirmDialogComponent, ToastService } from '@jagveer/platform/ui';
+import { ConfirmDialogComponent, ToastService } from '@jagveerllc/platform/ui';
 import { DataFileUploads } from '@/features/data-files/data-file-uploads';
 import { sha256 } from '@/features/data-files/data-file-cache';
 import { DataFilesStore } from '@/features/data-files/data-files.store';

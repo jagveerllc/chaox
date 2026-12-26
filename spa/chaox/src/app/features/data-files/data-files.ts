@@ -5,7 +5,7 @@
  * A file's bytes are untrusted (anyone who can edit the simulation, or an agent, put them there): previews are text
  * for Angular to interpolate, never HTML.
  */
-import { formatNumber } from '@jagveer/platform/i18n';
+import { formatNumber } from '@jagveerllc/platform/i18n';
 import type { DataFile, DataLimits } from '@/api/types';
 import { formatBytes as recordingBytes } from '@/player/recording';
 

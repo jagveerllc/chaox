@@ -1,9 +1,9 @@
 import { Component, inject, input, OnInit, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '@/core/services/api.service';
-import { ToastService, Dialog } from '@jagveer/platform/ui';
-import { errorMessage } from '@jagveer/platform/http';
-import { formatDate } from '@jagveer/platform/i18n';
+import { ToastService, Dialog } from '@jagveerllc/platform/ui';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { formatDate } from '@jagveerllc/platform/i18n';
 import { WorkspaceService } from '@/core/workspace.service';
 import type { Run } from '@/api/types';
 import { reportRequestError } from '@/features/simulations/runs';

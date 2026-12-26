@@ -13,9 +13,9 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthService } from '@jagveer/platform/auth';
-import { PageTitle } from '@jagveer/platform/shell';
-import { ToastService } from '@jagveer/platform/ui';
+import { AuthService } from '@jagveerllc/platform/auth';
+import { PageTitle } from '@jagveerllc/platform/shell';
+import { ToastService } from '@jagveerllc/platform/ui';
 import { APP_CONFIG } from '@/core/settings';
 import { WorkspaceService } from '@/core/workspace.service';
 import { DataFilesStore } from '@/features/data-files/data-files.store';

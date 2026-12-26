@@ -1,7 +1,7 @@
 import { type TestOptions, provideTestChaox, testWorkspace } from '@/core/testing';
 import { TestBed } from '@angular/core/testing';
 import type { ParamJSON, Run, SweepSpec } from '@/api/types';
-import type { Workspace } from '@jagveer/platform/shell';
+import type { Workspace } from '@jagveerllc/platform/shell';
 import { SweepFormComponent } from './sweep-form.component';
 import { refineForm, type SweepFormState } from './sweep-spec';
 

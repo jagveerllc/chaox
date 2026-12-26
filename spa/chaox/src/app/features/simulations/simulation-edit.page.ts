@@ -9,7 +9,7 @@ import {
   ToastService,
   trackUnsavedChanges,
   UnsavedChanges,
-} from '@jagveer/platform/ui';
+} from '@jagveerllc/platform/ui';
 import {
   Component,
   DestroyRef,
@@ -28,16 +28,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, of, switchMap, tap } from 'rxjs';
-import { errorMessage, problemCode } from '@jagveer/platform/http';
+import { errorMessage, problemCode } from '@jagveerllc/platform/http';
 
 import { APP_CONFIG } from '@/core/settings';
-import { PageTitle } from '@jagveer/platform/shell';
+import { PageTitle } from '@jagveerllc/platform/shell';
 import { SimulationStore } from '@/core/stores';
 import { ApiService } from '@/core/services/api.service';
 import { AiStateService } from '@/core/services/ai-state.service';
 import { WorkspaceService } from '@/core/workspace.service';
-import { HiddenNotice } from '@jagveer/platform/accounts';
-import { RegionDatePipe } from '@jagveer/platform/i18n';
+import { HiddenNotice } from '@jagveerllc/platform/accounts';
+import { RegionDatePipe } from '@jagveerllc/platform/i18n';
 import { CodeEditorComponent } from '@/shared/components';
 import { CommentsComponent, draftCommentsAsked } from '@/features/comments/comments.component';
 import type { LineMarker } from '@/shared/components/code-editor/code-editor.component';

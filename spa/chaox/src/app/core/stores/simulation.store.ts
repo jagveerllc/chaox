@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { tap, catchError, map, switchMap } from 'rxjs/operators';
-import { errorMessage, problemCode } from '@jagveer/platform/http';
+import { errorMessage, problemCode } from '@jagveerllc/platform/http';
 
 import { ApiService } from '../services/api.service';
 import type {

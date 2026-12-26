@@ -12,11 +12,11 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
-import { RegionDatePipe } from '@jagveer/platform/i18n';
-import { LoadMore } from '@jagveer/platform/lists';
+import { RegionDatePipe } from '@jagveerllc/platform/i18n';
+import { LoadMore } from '@jagveerllc/platform/lists';
 import { POLL_MS, liveList } from '@/core/live-list';
 import { ApiService } from '@/core/services/api.service';
-import { ToastService, ConfirmDialogComponent, LoadErrorComponent } from '@jagveer/platform/ui';
+import { ToastService, ConfirmDialogComponent, LoadErrorComponent } from '@jagveerllc/platform/ui';
 import type { Run, SimulationDetail, SimulationError } from '@/api/types';
 import { EndNoticeComponent } from './end-notice.component';
 import { RunExportMenuComponent } from './run-export-menu.component';

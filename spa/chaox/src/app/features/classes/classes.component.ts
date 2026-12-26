@@ -1,7 +1,7 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { LoadErrorComponent, ShareButton, ToastService } from '@jagveer/platform/ui';
+import { LoadErrorComponent, ShareButton, ToastService } from '@jagveerllc/platform/ui';
 import { finalize } from 'rxjs';
 import { MAX_CLASS_NAME, type SimulationClass, type SimulationDetail } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';

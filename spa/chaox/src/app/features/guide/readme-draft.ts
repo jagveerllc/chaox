@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
-import { ToastService } from '@jagveer/platform/ui';
-import { errorMessage, problemCode } from '@jagveer/platform/http';
+import { ToastService } from '@jagveerllc/platform/ui';
+import { errorMessage, problemCode } from '@jagveerllc/platform/http';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '@/core/services/api.service';
 import { SimulationStore } from '@/core/stores';

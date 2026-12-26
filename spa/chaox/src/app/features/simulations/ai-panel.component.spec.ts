@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { EventStreams } from '@jagveer/platform/http';
-import type { Workspace } from '@jagveer/platform/shell';
+import { EventStreams } from '@jagveerllc/platform/http';
+import type { Workspace } from '@jagveerllc/platform/shell';
 import { Subject } from 'rxjs';
 import type { AgentEvent, AgentTurnRequest, AgentVerification } from '@/api/types';
 import type { Settings } from '@/core/settings';

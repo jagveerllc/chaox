@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, input, output, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { APP_CONFIG } from '@/core/settings';
 import { WorkspaceService } from '@/core/workspace.service';
-import { Dialog } from '@jagveer/platform/ui';
+import { Dialog } from '@jagveerllc/platform/ui';
 import { ParamFieldsComponent, defaultParams } from '@/shared/components/param-fields';
 import type { CreateRunRequest, ParamJSON, ParamValues, RunChange } from '@/api/types';
 import { changesCount, changesText } from './run-changes';

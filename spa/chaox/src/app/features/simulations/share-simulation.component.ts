@@ -1,6 +1,6 @@
 import { Component, DOCUMENT, computed, inject, input, output } from '@angular/core';
-import { ShareDialog, type ShareSource } from '@jagveer/platform/sharing';
-import { ConfirmService, CopyField } from '@jagveer/platform/ui';
+import { ShareDialog, type ShareSource } from '@jagveerllc/platform/sharing';
+import { ConfirmService, CopyField } from '@jagveerllc/platform/ui';
 import { map, tap } from 'rxjs';
 import type { SimulationDetail } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';

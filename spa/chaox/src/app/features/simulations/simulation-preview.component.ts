@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { TabDirective, TabListDirective } from '@jagveer/platform/ui';
+import { TabDirective, TabListDirective } from '@jagveerllc/platform/ui';
 import type { SharedItem, SimulationDetail, SimulationError } from '@/api/types';
 import { ClassChangesComponent } from '@/features/classes/class-changes.component';
 import { CommentsComponent, draftCommentsAsked } from '@/features/comments/comments.component';

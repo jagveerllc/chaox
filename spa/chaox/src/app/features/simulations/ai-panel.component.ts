@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { Assistant, type AssistantTurn, TurnDetails } from '@jagveer/platform/assistant';
-import { AiModelChoice } from '@jagveer/platform/shell';
+import { Assistant, type AssistantTurn, TurnDetails } from '@jagveerllc/platform/assistant';
+import { AiModelChoice } from '@jagveerllc/platform/shell';
 import type { AgentContext, AgentSweepPlan, AgentVerification } from '@/api/types';
 import { AiStateService } from '@/core/services';
 import {

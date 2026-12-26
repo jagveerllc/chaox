@@ -1,8 +1,8 @@
 import { Component, computed, inject, input, output, resource, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { errorMessage } from '@jagveer/platform/http';
-import { Dialog, LoadErrorComponent } from '@jagveer/platform/ui';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { Dialog, LoadErrorComponent } from '@jagveerllc/platform/ui';
 import { ApiService } from '@/core/services/api.service';
 import { MAX_MESSAGE_LENGTH } from '@/core/services/ai-state.service';
 import { APP_CONFIG } from '@/core/settings';

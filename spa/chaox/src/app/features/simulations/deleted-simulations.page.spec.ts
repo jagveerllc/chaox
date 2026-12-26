@@ -3,7 +3,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import type { DeletedSimulation } from '@/api/types';
 import { listPage } from '@/api/types.testing';
 import { answered, provideTestChaox, testWorkspace } from '@/core/testing';
-import { ConfirmService, ToastService } from '@jagveer/platform/ui';
+import { ConfirmService, ToastService } from '@jagveerllc/platform/ui';
 import { DeletedSimulationsPageComponent } from './deleted-simulations.page';
 
 const LIST = '/api/workspaces/acme/simulations/deleted';

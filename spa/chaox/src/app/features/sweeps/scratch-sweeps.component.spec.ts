@@ -2,7 +2,7 @@ import { answered, provideTestChaox, testWorkspace } from '@/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import type { Sweep } from '@/api/types';
-import type { WorkspaceRole } from '@jagveer/platform/shell';
+import type { WorkspaceRole } from '@jagveerllc/platform/shell';
 import { listPage } from '@/api/types.testing';
 import { ScratchSweepsComponent } from './scratch-sweeps.component';
 

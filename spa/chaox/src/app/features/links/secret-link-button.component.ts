@@ -1,5 +1,5 @@
 import { Component, inject, input, signal } from '@angular/core';
-import { LinkSharing, ToastService } from '@jagveer/platform/ui';
+import { LinkSharing, ToastService } from '@jagveerllc/platform/ui';
 import { finalize } from 'rxjs';
 import { ApiService } from '@/core/services/api.service';
 

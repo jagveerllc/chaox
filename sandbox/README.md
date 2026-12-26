@@ -69,7 +69,7 @@ npm run measure         # load times and step rates (see Measurements); SANDBOX_
 the frontend image itself, start it and point the test server's `/player/` at it:
 
 ```bash
-docker build --secret id=npmrc,src="$HOME/.npmrc" -f ../docker/frontend.Dockerfile -t chaox-frontend:dev ..
+docker build -f ../docker/frontend.Dockerfile -t chaox-frontend:dev ..
 docker run -d --rm --name chaox-player-test -p 127.0.0.1:17719:8080 \
   -e API_UPSTREAM=http://host.docker.internal:17715 chaox-frontend:dev
 SANDBOX_PLAYER_UPSTREAM=http://127.0.0.1:17719 npx playwright test

@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ConnectPage } from '@jagveer/platform/shell';
-import { CopyField } from '@jagveer/platform/ui';
+import { ConnectPage } from '@jagveerllc/platform/shell';
+import { CopyField } from '@jagveerllc/platform/ui';
 import { ApiService } from '@/core/services/api.service';
 import { APP_CONFIG } from '@/core/settings';
 

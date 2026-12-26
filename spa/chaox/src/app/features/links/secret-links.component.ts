@@ -5,9 +5,9 @@ import {
   LoadErrorComponent,
   ShareButton,
   ToastService,
-} from '@jagveer/platform/ui';
+} from '@jagveerllc/platform/ui';
 import { finalize } from 'rxjs';
-import { formatDate } from '@jagveer/platform/i18n';
+import { formatDate } from '@jagveerllc/platform/i18n';
 import type { SecretLink } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';
 import { SimulationStore } from '@/core/stores';

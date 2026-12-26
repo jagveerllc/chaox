@@ -2,9 +2,9 @@ import { answered, provideTestChaox, testWorkspace } from '@/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { ToastService } from '@jagveer/platform/ui';
+import { ToastService } from '@jagveerllc/platform/ui';
 import type { ParamJSON, Run, Sweep } from '@/api/types';
-import type { Workspace } from '@jagveer/platform/shell';
+import type { Workspace } from '@jagveerllc/platform/shell';
 import { listPage } from '@/api/types.testing';
 import { SweepsPanelComponent } from './sweeps-panel.component';
 

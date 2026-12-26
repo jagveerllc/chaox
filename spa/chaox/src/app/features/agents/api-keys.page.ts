@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { type ApiKeyPermission, ApiKeysPage } from '@jagveer/platform/accounts';
+import { type ApiKeyPermission, ApiKeysPage } from '@jagveerllc/platform/accounts';
 import { APP_CONFIG } from '@/core/settings';
 import { WorkspaceService } from '@/core/workspace.service';
 

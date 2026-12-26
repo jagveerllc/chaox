@@ -1,7 +1,7 @@
 import { provideTestChaox } from '@/core/testing';
 import { TestBed } from '@angular/core/testing';
 import type { ExportPanel } from '@chaox/player';
-import { ToastService } from '@jagveer/platform/ui';
+import { ToastService } from '@jagveerllc/platform/ui';
 import { SimulationStore } from '@/core/stores';
 import type { Run, SimulationDetail } from '@/api/types';
 import { RunExportMenuComponent, exportError } from './run-export-menu.component';

@@ -36,7 +36,6 @@ cloudbuild/    CI, images and releases on Cloud Build; jobs.sh has the jobs; lib
 [CONTRIBUTING.md](CONTRIBUTING.md#development-setup) has the setup, the development servers and every check.
 
 ```bash
-python3 -I cloudbuild/packages.py                # first: an hour's login for the shared packages
 ./test.sh                                        # every suite that needs no stack
 CHAOX_TEST_POSTGRES="Host=localhost;Port=5432;Username=chaox;Password=chaox" dotnet test backend/Chaox.slnx
 (cd player && npm ci && npm run build)            # before the web app or the sandbox
@@ -98,6 +97,5 @@ company or its addresses.
   Anything that calls a published port runs through `cb_host_run`.
 - **Shared code** is in the shared packages' repository: design, Angular and .NET packages, and the originals of the build
   scripts, lint rules, chart templates and image digests that are copied here. Change it there. Its `CLAUDE.md` and
-  `docs/standards.md` say what belongs there and how to upgrade. `python3 -I cloudbuild/packages.py` gets the packages this
-  checkout locks, for an hour. Never commit an archive or a `resolved` address for `@jagveer/*`.
+  `docs/standards.md` say what belongs there and how to upgrade.
 - **Releases**: tags `vX.Y.Z` on `main` give images, chart and packages one version.

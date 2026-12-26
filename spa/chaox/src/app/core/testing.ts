@@ -4,12 +4,12 @@ import {
   makeEnvironmentProviders,
   provideEnvironmentInitializer,
 } from '@angular/core';
-import { type Workspace, Workspaces } from '@jagveer/platform/shell';
+import { type Workspace, Workspaces } from '@jagveerllc/platform/shell';
 import {
   type StubAuthProvider,
   provideTestApp,
   testWorkspace as platformWorkspace,
-} from '@jagveer/platform/testing';
+} from '@jagveerllc/platform/testing';
 import type { Settings } from './settings';
 import { WorkspaceService } from './workspace.service';
 

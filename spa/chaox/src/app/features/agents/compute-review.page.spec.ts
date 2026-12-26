@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
-import { StubAuthProvider } from '@jagveer/platform/testing';
+import { StubAuthProvider } from '@jagveerllc/platform/testing';
 import type { ComputeReview } from '@/api/types';
 import { ComputeReviewPage } from './compute-review.page';
 

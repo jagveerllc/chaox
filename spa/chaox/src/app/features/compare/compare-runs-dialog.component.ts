@@ -14,9 +14,9 @@ import {
   untracked,
 } from '@angular/core';
 import { ApiService } from '@/core/services/api.service';
-import { Dialog } from '@jagveer/platform/ui';
-import { errorMessage } from '@jagveer/platform/http';
-import { formatDate } from '@jagveer/platform/i18n';
+import { Dialog } from '@jagveerllc/platform/ui';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { formatDate } from '@jagveerllc/platform/i18n';
 import type { Run } from '@/api/types';
 import { MARKER_SHAPES, SERIES_COLORS, markerPath } from '@/features/sweeps/charts/chart-geometry';
 import { PLAYER_MODULE } from '@/features/simulations/run-export';

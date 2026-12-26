@@ -22,11 +22,6 @@ Docker. Chaox needs Accounts to sign people in. There are two ways to have it:
   `docker compose -f compose.yaml -f test/e2e/compose.e2e.yaml up --build --wait`. It also has a scripted AI model
   ([test/e2e](test/e2e/README.md)).
 
-The shared `@jagveer/*` and `Jagveer.Platform.*` packages come from a private registry
-until they are published. Run `python3 -I cloudbuild/packages.py` in a fresh checkout
-and again when its npm login has expired (an hour). The top of the script lists the
-settings it needs. To build the images with Compose, also set `NPMRC="$HOME/.npmrc"`.
-
 For a frontend change, start one of these for the API and sandboxed player. Use a second
 terminal at the repository root. The app imports the locally built `@chaox/player` package.
 

@@ -2,7 +2,7 @@ import { answered, provideTestChaox } from '@/core/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { ToastService } from '@jagveer/platform/ui';
+import { ToastService } from '@jagveerllc/platform/ui';
 import type { Run } from '@/api/types';
 import { listPage } from '@/api/types.testing';
 import { EndNotices } from './end-notices';

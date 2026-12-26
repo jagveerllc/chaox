@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { ConfirmService } from '@jagveer/platform/ui';
+import { ConfirmService } from '@jagveerllc/platform/ui';
 import type { OwnComment } from '@/api/types';
 import { answered, provideTestChaox } from '@/core/testing';
 import { OwnCommentsPage } from './own-comments.page';

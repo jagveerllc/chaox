@@ -7,7 +7,7 @@ import {
   HttpResponse,
 } from '@angular/common/http';
 import { Observable, filter, map, take } from 'rxjs';
-import { inlineErrors, UPLOAD_HTTP } from '@jagveer/platform/http';
+import { inlineErrors, UPLOAD_HTTP } from '@jagveerllc/platform/http';
 
 import type {
   ClassCopy,

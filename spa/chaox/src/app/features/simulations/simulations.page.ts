@@ -21,10 +21,10 @@ import {
   type SimulationSummary,
   type SupportedPackage,
 } from '@/api/types';
-import { AuthService } from '@jagveer/platform/auth';
-import { errorMessage } from '@jagveer/platform/http';
-import { LoadMore, pagedList } from '@jagveer/platform/lists';
-import { LoadErrorComponent } from '@jagveer/platform/ui';
+import { AuthService } from '@jagveerllc/platform/auth';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { LoadMore, pagedList } from '@jagveerllc/platform/lists';
+import { LoadErrorComponent } from '@jagveerllc/platform/ui';
 import { APP_CONFIG } from '@/core/settings';
 import { WorkspaceService } from '@/core/workspace.service';
 import { ForkService } from './fork';

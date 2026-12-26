@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { errorMessage } from '@jagveer/platform/http';
-import { Dialog, ToastService } from '@jagveer/platform/ui';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { Dialog, ToastService } from '@jagveerllc/platform/ui';
 import type { ParamJSON, Run, SimulationDetail } from '@/api/types';
 import { CommentsComponent } from '@/features/comments/comments.component';
 import { RunExportMenuComponent } from './run-export-menu.component';

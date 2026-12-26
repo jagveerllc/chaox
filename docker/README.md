@@ -17,7 +17,7 @@ installing a release with registry access.
 
 ```bash
 docker build -f docker/backend.Dockerfile -t chaox-backend .
-docker build --secret id=npmrc,src="$HOME/.npmrc" -f docker/frontend.Dockerfile -t chaox-frontend .
+docker build -f docker/frontend.Dockerfile -t chaox-frontend .
 docker build -f docker/cloudrunner.Dockerfile -t chaox-cloudrunner .
 docker build -f docker/runtime.Dockerfile --target runtime -t chaox-runtime .
 docker build -f docker/runtime.Dockerfile --target cloudrunner-standalone -t chaox-cloudrunner-standalone .
@@ -25,8 +25,7 @@ docker build -f docker/objstore.Dockerfile -t chaox-objstore .
 ```
 
 [cloudbuild/images.txt](../cloudbuild/images.txt) lists the six for CI and releases, and `docker compose build` builds the
-four that compose runs. The backend and frontend need the [shared packages](../CONTRIBUTING.md) first; for Compose, set
-`NPMRC="$HOME/.npmrc"`.
+four that compose runs.
 
 ## Base images
 

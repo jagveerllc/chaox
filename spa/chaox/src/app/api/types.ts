@@ -5,9 +5,9 @@
  * These map to the .NET backend DTOs exactly.
  */
 
-import type { CommentView } from '@jagveer/platform/comments';
-import type { ProfileSummary } from '@jagveer/platform/profiles';
-import type { WorkspaceRole } from '@jagveer/platform/shell';
+import type { CommentView } from '@jagveerllc/platform/comments';
+import type { ProfileSummary } from '@jagveerllc/platform/profiles';
+import type { WorkspaceRole } from '@jagveerllc/platform/shell';
 
 // =============================================================================
 // SIMULATION TYPES

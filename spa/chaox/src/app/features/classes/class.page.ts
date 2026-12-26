@@ -1,17 +1,17 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { formatRelativeTime, RegionDatePipe } from '@jagveer/platform/i18n';
-import { errorMessage } from '@jagveer/platform/http';
-import { LoadMore, pagedList } from '@jagveer/platform/lists';
-import { ProfileName, profileName } from '@jagveer/platform/profiles';
-import { PageTitle } from '@jagveer/platform/shell';
+import { formatRelativeTime, RegionDatePipe } from '@jagveerllc/platform/i18n';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { LoadMore, pagedList } from '@jagveerllc/platform/lists';
+import { ProfileName, profileName } from '@jagveerllc/platform/profiles';
+import { PageTitle } from '@jagveerllc/platform/shell';
 import {
   ConfirmService,
   LoadErrorComponent,
   ShareButton,
   ToastService,
-} from '@jagveer/platform/ui';
+} from '@jagveerllc/platform/ui';
 import { type Observable, firstValueFrom, forkJoin, map } from 'rxjs';
 import type { ClassCopy, SimulationClass } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';

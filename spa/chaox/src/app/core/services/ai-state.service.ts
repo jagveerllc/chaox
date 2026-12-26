@@ -1,10 +1,10 @@
 import { DOCUMENT, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom, type Subscription } from 'rxjs';
 
-import type { AssistantSource, AssistantStep, AssistantTurn } from '@jagveer/platform/assistant';
-import { AuthService, DeviceDrafts } from '@jagveer/platform/auth';
-import { EventStreams, asProblem, errorMessage, problemLinks } from '@jagveer/platform/http';
-import { AiModelChoice } from '@jagveer/platform/shell';
+import type { AssistantSource, AssistantStep, AssistantTurn } from '@jagveerllc/platform/assistant';
+import { AuthService, DeviceDrafts } from '@jagveerllc/platform/auth';
+import { EventStreams, asProblem, errorMessage, problemLinks } from '@jagveerllc/platform/http';
+import { AiModelChoice } from '@jagveerllc/platform/shell';
 import { WorkspaceService } from '@/core/workspace.service';
 import { ApiService } from './api.service';
 import { type Conversation, conversationName, fromDevice, toKeep } from './ai-conversations';

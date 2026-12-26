@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { ToastService } from '@jagveer/platform/ui';
+import { ToastService } from '@jagveerllc/platform/ui';
 import type { DataFile } from '@/api/types';
 import { answered, provideTestChaox } from '@/core/testing';
 import { dataFile } from '@/features/data-files/data-files.testing';

@@ -1,7 +1,7 @@
 import { provideTestChaox } from '@/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { ToastService } from '@jagveer/platform/ui';
+import { ToastService } from '@jagveerllc/platform/ui';
 import { FakePlayerPage, fakePlayerPages } from '@/player/player.testing';
 import type { Run } from '@/api/types';
 import { DataFilesStore } from '@/features/data-files/data-files.store';

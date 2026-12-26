@@ -1,7 +1,7 @@
 import { Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { RegionDatePipe } from '@jagveer/platform/i18n';
-import { ProfileName } from '@jagveer/platform/profiles';
+import { RegionDatePipe } from '@jagveerllc/platform/i18n';
+import { ProfileName } from '@jagveerllc/platform/profiles';
 import type { SimulationSummary, SupportedPackage } from '@/api/types';
 import { APP_CONFIG } from '@/core/settings';
 import { SimulationThumbnailComponent } from './simulation-thumbnail.component';

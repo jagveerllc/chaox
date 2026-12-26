@@ -12,11 +12,11 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { Subscription } from 'rxjs';
-import { errorMessage } from '@jagveer/platform/http';
-import { RegionDatePipe, RegionNumberPipe } from '@jagveer/platform/i18n';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { RegionDatePipe, RegionNumberPipe } from '@jagveerllc/platform/i18n';
 import type { ComputeReview, RunChange } from '@/api/types';
 import { changesText } from '@/features/simulations/run-changes';
-import { AuthService } from '@jagveer/platform/auth';
+import { AuthService } from '@jagveerllc/platform/auth';
 import { APP_CONFIG } from '@/core/settings';
 import { ApiService } from '@/core/services/api.service';
 import { WorkspaceService } from '@/core/workspace.service';

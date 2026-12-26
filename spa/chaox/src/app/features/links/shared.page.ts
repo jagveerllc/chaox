@@ -1,10 +1,10 @@
 import { Component, computed, effect, inject, untracked } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ReportButton } from '@jagveer/platform/accounts';
-import { AuthService } from '@jagveer/platform/auth';
-import { errorMessage, isNotFound } from '@jagveer/platform/http';
-import { PageTitle } from '@jagveer/platform/shell';
+import { ReportButton } from '@jagveerllc/platform/accounts';
+import { AuthService } from '@jagveerllc/platform/auth';
+import { errorMessage, isNotFound } from '@jagveerllc/platform/http';
+import { PageTitle } from '@jagveerllc/platform/shell';
 import { type Observable, map, of, switchMap, tap } from 'rxjs';
 import type { Run, SharedItem, SimulationDetail } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';

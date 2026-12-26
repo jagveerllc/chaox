@@ -1,9 +1,9 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { RegionDatePipe } from '@jagveer/platform/i18n';
+import { RegionDatePipe } from '@jagveerllc/platform/i18n';
 import { ApiService } from '@/core/services/api.service';
-import { LoadMore } from '@jagveer/platform/lists';
-import { ToastService, ConfirmDialogComponent, LoadErrorComponent } from '@jagveer/platform/ui';
+import { LoadMore } from '@jagveerllc/platform/lists';
+import { ToastService, ConfirmDialogComponent, LoadErrorComponent } from '@jagveerllc/platform/ui';
 import { liveList } from '@/core/live-list';
 import { WorkspaceService } from '@/core/workspace.service';
 import type { Sweep } from '@/api/types';

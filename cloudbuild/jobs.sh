@@ -317,12 +317,12 @@ release_python() {
     uv publish --trusted-publishing never --publish-url "$PYTHON_REPOSITORY" dist/*
 }
 
-# @chaox/player (player/), checked, to PLAYER_NPM_REGISTRY, or NPM_REGISTRY while that is empty:
+# @chaox/player (player/), checked, to PLAYER_NPM_REGISTRY:
 # pre-releases under the dist-tag next, so latest stays on a final release.
 release_npm() {
-  local version tag registry=${PLAYER_NPM_REGISTRY:-${NPM_REGISTRY:-}}
+  local version tag registry=${PLAYER_NPM_REGISTRY:-}
   version=$(cb_release_version)
-  [[ -n "$registry" ]] || { cb_log "neither PLAYER_NPM_REGISTRY nor NPM_REGISTRY is set"; return 1; }
+  [[ -n "$registry" ]] || { cb_log "PLAYER_NPM_REGISTRY is not set"; return 1; }
   cd player
   npm ci --no-audit --no-fund
   npm run build

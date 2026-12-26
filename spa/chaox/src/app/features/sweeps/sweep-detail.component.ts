@@ -23,7 +23,7 @@ import {
   LoadErrorComponent,
   ToastService,
   scrollBehavior,
-} from '@jagveer/platform/ui';
+} from '@jagveerllc/platform/ui';
 import {
   experiment,
   experimentReport,
@@ -35,8 +35,8 @@ import {
 import { ExperimentMatrixComponent } from './experiment-matrix.component';
 import { FormsModule } from '@angular/forms';
 import { catchError, firstValueFrom, forkJoin, of } from 'rxjs';
-import { errorMessage } from '@jagveer/platform/http';
-import { RegionDatePipe, RegionNumberPipe } from '@jagveer/platform/i18n';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { RegionDatePipe, RegionNumberPipe } from '@jagveerllc/platform/i18n';
 import { ApiService } from '@/core/services/api.service';
 import type { ParamJSON, ParamValue, Run, Sweep, SweepGoal, SweepRunRow } from '@/api/types';
 import { CommentsComponent } from '@/features/comments/comments.component';

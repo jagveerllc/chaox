@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { Dialog } from '@jagveer/platform/ui';
+import { Dialog } from '@jagveerllc/platform/ui';
 import { CodeDiffComponent } from '@/shared/components/code-diff';
 
 /**

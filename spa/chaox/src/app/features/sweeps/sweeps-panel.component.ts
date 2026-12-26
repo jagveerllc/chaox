@@ -11,10 +11,10 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { RegionDatePipe } from '@jagveer/platform/i18n';
+import { RegionDatePipe } from '@jagveerllc/platform/i18n';
 import { ApiService } from '@/core/services/api.service';
-import { LoadMore } from '@jagveer/platform/lists';
-import { ToastService, ConfirmDialogComponent, LoadErrorComponent } from '@jagveer/platform/ui';
+import { LoadMore } from '@jagveerllc/platform/lists';
+import { ToastService, ConfirmDialogComponent, LoadErrorComponent } from '@jagveerllc/platform/ui';
 import { liveList } from '@/core/live-list';
 import { WorkspaceService } from '@/core/workspace.service';
 import type { ParamJSON, ParamValues, Run, Sweep, SweepSpec } from '@/api/types';

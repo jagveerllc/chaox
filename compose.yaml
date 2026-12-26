@@ -217,7 +217,6 @@ services:
     build:
       context: .
       dockerfile: docker/frontend.Dockerfile
-      secrets: [npmrc]
     pull_policy: build
     restart: unless-stopped
     environment:
@@ -239,9 +238,3 @@ networks:
 volumes:
   postgres-data:
   minio-data:
-
-# The frontend build's login for the private registry of the shared packages: run
-# python3 -I cloudbuild/packages.py, then build with NPMRC=$HOME/.npmrc.
-secrets:
-  npmrc:
-    file: ${NPMRC:-/dev/null}

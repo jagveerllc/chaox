@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { formatNumber } from '@jagveer/platform/i18n';
-import { ConfirmDialogComponent, TabListDirective } from '@jagveer/platform/ui';
+import { formatNumber } from '@jagveerllc/platform/i18n';
+import { ConfirmDialogComponent, TabListDirective } from '@jagveerllc/platform/ui';
 import { APP_CONFIG } from '@/core/settings';
 import { WorkspaceService } from '@/core/workspace.service';
 import type { ParamJSON, ParamValue, ParamValues, Run, SweepSpec } from '@/api/types';

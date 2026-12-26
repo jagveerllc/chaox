@@ -3,7 +3,7 @@ import { provideTestChaox } from '@/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { HttpEventType } from '@angular/common/http';
 import { HttpTestingController } from '@angular/common/http/testing';
-import { ToastService } from '@jagveer/platform/ui';
+import { ToastService } from '@jagveerllc/platform/ui';
 import type { DataFile } from '@/api/types';
 import { DataFilesStore } from './data-files.store';
 import { FilesPanelComponent } from './files-panel.component';

@@ -1,4 +1,4 @@
-import { CopyField, Dialog, MenuKeysDirective, ToastService } from '@jagveer/platform/ui';
+import { CopyField, Dialog, MenuKeysDirective, ToastService } from '@jagveerllc/platform/ui';
 import {
   Component,
   DOCUMENT,
@@ -10,9 +10,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { errorMessage } from '@jagveer/platform/http';
+import { errorMessage } from '@jagveerllc/platform/http';
 import type { VideoFormat } from '@chaox/player';
-import { AuthService } from '@jagveer/platform/auth';
+import { AuthService } from '@jagveerllc/platform/auth';
 import { SimulationStore } from '@/core/stores';
 import type { Run } from '@/api/types';
 import {

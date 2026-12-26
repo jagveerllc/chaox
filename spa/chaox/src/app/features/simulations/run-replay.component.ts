@@ -11,8 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { errorMessage } from '@jagveer/platform/http';
-import { formatNumber } from '@jagveer/platform/i18n';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { formatNumber } from '@jagveerllc/platform/i18n';
 import { ApiService } from '@/core/services/api.service';
 import { PlayerFrameComponent } from '@/player/player-frame.component';
 import { apiRecordingFetcher } from '@/player/recording';

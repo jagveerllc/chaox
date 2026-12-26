@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import type { ActivatedRouteSnapshot } from '@angular/router';
-import { WorkspaceReuse } from '@jagveer/platform/shell';
-import { unsavedChangesGuard } from '@jagveer/platform/ui';
+import { WorkspaceReuse } from '@jagveerllc/platform/shell';
+import { unsavedChangesGuard } from '@jagveerllc/platform/ui';
 import { isPresetKey } from './param-link';
 
 /**

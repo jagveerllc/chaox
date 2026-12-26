@@ -10,14 +10,13 @@
 
 # Use the same locked portable framework-dependent build for every runtime image.
 # The target runtime selects the appropriate native assets.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS build
 # The repository's layout under /src: the projects embed files from outside
 # backend/ by relative path (../../shared, ../../runtime).
 WORKDIR /src/backend
 
 # Restore in its own layer, so it is reused until a project file changes.
 COPY backend/NuGet.Config ./
-COPY backend/vendor/ vendor/
 COPY backend/Chaox.Domain/*.csproj backend/Chaox.Domain/packages.lock.json Chaox.Domain/
 COPY backend/Chaox.Application/*.csproj backend/Chaox.Application/packages.lock.json Chaox.Application/
 COPY backend/Chaox.Infrastructure/*.csproj backend/Chaox.Infrastructure/packages.lock.json Chaox.Infrastructure/
@@ -49,7 +48,7 @@ RUN dotnet publish Chaox.Api/Chaox.Api.csproj \
       -p:IncludeSourceRevisionInInformationalVersion=false
 
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:48d998547a4ababd526e52f9d11420393ca8671648025978813ec7f46feae8b4 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:482bca7e7729e4a3231f67968b91a9ae167943e8d9f1c9b3e8f4ec0216c3afeb AS runtime
 
 ARG VERSION=0.0.0-dev
 ARG REVISION=""

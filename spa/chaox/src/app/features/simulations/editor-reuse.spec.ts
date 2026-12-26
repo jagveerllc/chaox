@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { RouteReuseStrategy, Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { ConfirmService, trackUnsavedChanges, unsavedChangesGuard } from '@jagveer/platform/ui';
+import { ConfirmService, trackUnsavedChanges, unsavedChangesGuard } from '@jagveerllc/platform/ui';
 import { EditorReuse } from './editor-reuse';
 
 @Component({ template: '' })

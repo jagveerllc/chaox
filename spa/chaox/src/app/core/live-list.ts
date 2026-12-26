@@ -1,6 +1,6 @@
 import { DestroyRef, inject } from '@angular/core';
-import { PagedList, type PagedListOptions } from '@jagveer/platform/lists';
-import { Announcer } from '@jagveer/platform/ui';
+import { PagedList, type PagedListOptions } from '@jagveerllc/platform/lists';
+import { Announcer } from '@jagveerllc/platform/ui';
 
 /** How often what hasn't ended is read again. */
 export const POLL_MS = 3000;

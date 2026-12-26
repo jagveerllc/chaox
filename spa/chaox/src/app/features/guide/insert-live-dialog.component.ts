@@ -8,11 +8,11 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { errorMessage } from '@jagveer/platform/http';
-import { LoadMore, pagedList } from '@jagveer/platform/lists';
-import { Dialog, LoadErrorComponent } from '@jagveer/platform/ui';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { LoadMore, pagedList } from '@jagveerllc/platform/lists';
+import { Dialog, LoadErrorComponent } from '@jagveerllc/platform/ui';
 import { firstValueFrom } from 'rxjs';
-import { formatDate } from '@jagveer/platform/i18n';
+import { formatDate } from '@jagveerllc/platform/i18n';
 import type { Run, Sweep } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';
 import {

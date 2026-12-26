@@ -1,8 +1,8 @@
 import { Component, inject, input, OnInit, output, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { RegionDatePipe, RegionNumberPipe } from '@jagveer/platform/i18n';
+import { RegionDatePipe, RegionNumberPipe } from '@jagveerllc/platform/i18n';
 import { ApiService } from '@/core/services/api.service';
-import { Dialog } from '@jagveer/platform/ui';
+import { Dialog } from '@jagveerllc/platform/ui';
 import type { Run } from '@/api/types';
 
 /** The API's limits (C11 "Naming a run"). */

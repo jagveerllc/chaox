@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { LoadErrorComponent, TabDirective, TabListDirective } from '@jagveer/platform/ui';
+import { LoadErrorComponent, TabDirective, TabListDirective } from '@jagveerllc/platform/ui';
 import type { Run } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';
 import { CommentsComponent } from '@/features/comments/comments.component';

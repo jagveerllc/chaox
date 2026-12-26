@@ -17,9 +17,6 @@
 
 substitutions:
   _REGISTRY: ""
-  _NPM_REGISTRY: ""
-  _NUGET_REPOSITORY: ""
-  _PACKAGE_READER: ""
   _CI_REPORTS: ""
   _CONNECTION: ""
   _TEST_COMMIT: ""
@@ -35,9 +32,6 @@ options:
     - COMMIT_SHA=$COMMIT_SHA
     - REPO_NAME=$REPO_NAME
     - REGISTRY=$_REGISTRY
-    - NPM_REGISTRY=$_NPM_REGISTRY
-    - NUGET_REPOSITORY=$_NUGET_REPOSITORY
-    - PACKAGE_READER=$_PACKAGE_READER
     - CI_REPORTS=$_CI_REPORTS
     - CONNECTION=$_CONNECTION
     - TEST_COMMIT=$_TEST_COMMIT
@@ -49,7 +43,7 @@ timeout: 4800s
 steps:
   # The checks of the source files come before anything writes to the checkout. Then what the other steps use.
   - id: scripts
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
     entrypoint: bash
     args:
       - -c
@@ -58,14 +52,13 @@ steps:
         cb_begin_ci
         cb_check lint cb_lint
         cb_check secrets cb_secrets
-        python3 -I cloudbuild/packages.py
         cb_postgres
         start_minio
         install_uv
 
   - id: images
     waitFor: [scripts]
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
     entrypoint: bash
     args:
       - -c
@@ -125,7 +118,7 @@ steps:
 
   - id: chart
     waitFor: [scripts]
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
     entrypoint: bash
     args:
       - -c
@@ -135,7 +128,7 @@ steps:
 
   - id: backend
     waitFor: [images]
-    name: mcr.microsoft.com/dotnet/sdk:10.0@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e
+    name: mcr.microsoft.com/dotnet/sdk:10.0@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60
     entrypoint: bash
     args:
       - -c
@@ -146,7 +139,7 @@ steps:
   # On the build VM's 127.0.0.1, with the web app's packages: the stand-in for Accounts is one of them.
   - id: stack
     waitFor: [images, web]
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
     entrypoint: bash
     args:
       - -c
@@ -160,7 +153,7 @@ steps:
   # Test results, whatever the checks found.
   - id: reports
     waitFor: [node, go, python, chart, backend, stack]
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
     entrypoint: bash
     args:
       - -c
@@ -169,7 +162,7 @@ steps:
         reports
 
   - id: ci-verified
-    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:0141d23845dcca94e67dad1edc3dab4feed7f880e55d10e5acf93545c5889fb0
     entrypoint: bash
     args:
       - -c

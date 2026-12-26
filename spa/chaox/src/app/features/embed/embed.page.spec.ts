@@ -2,7 +2,7 @@ import { provideTestChaox } from '@/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { StubAuthProvider } from '@jagveer/platform/testing';
+import { StubAuthProvider } from '@jagveerllc/platform/testing';
 import type { SimulationDetail } from '@/api/types';
 import { fakePlayerPages } from '@/player/player.testing';
 import { EmbedPageComponent } from './embed.page';

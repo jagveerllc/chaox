@@ -12,7 +12,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '@/core/services/api.service';
 import { CodeDiffComponent } from '@/shared/components/code-diff';
-import { Dialog, TabListDirective } from '@jagveer/platform/ui';
+import { Dialog, TabListDirective } from '@jagveerllc/platform/ui';
 import { MAX_VERSION_NOTES, type PublishVersionRequest, type SimulationDetail } from '@/api/types';
 import { SimulationThumbnailComponent } from '@/features/simulations/simulation-thumbnail.component';
 import {

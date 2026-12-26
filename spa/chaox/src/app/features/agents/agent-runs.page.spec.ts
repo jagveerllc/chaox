@@ -3,14 +3,14 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
-import { ToastService } from '@jagveer/platform/ui';
+import { ToastService } from '@jagveerllc/platform/ui';
 import { WorkspaceService } from '@/core/workspace.service';
 import type { Run } from '@/api/types';
-import type { WorkspaceRole } from '@jagveer/platform/shell';
+import type { WorkspaceRole } from '@jagveerllc/platform/shell';
 import { AgentRunsPageComponent } from './agent-runs.page';
 import { suggestedName } from './save-run-dialog.component';
 import { EndNotices } from '@/features/simulations/end-notices';
-import { formatDate } from '@jagveer/platform/i18n';
+import { formatDate } from '@jagveerllc/platform/i18n';
 import { listPage } from '@/api/types.testing';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve));

@@ -3,10 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Subject } from 'rxjs';
-import { StubAuthProvider } from '@jagveer/platform/testing';
-import { AuthService } from '@jagveer/platform/auth';
-import { EventStreams } from '@jagveer/platform/http';
-import { AiModelChoice } from '@jagveer/platform/shell';
+import { StubAuthProvider } from '@jagveerllc/platform/testing';
+import { AuthService } from '@jagveerllc/platform/auth';
+import { EventStreams } from '@jagveerllc/platform/http';
+import { AiModelChoice } from '@jagveerllc/platform/shell';
 import type { AgentEvent, AgentTurnRequest } from '@/api/types';
 import {
   AiStateService,

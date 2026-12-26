@@ -14,7 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { APP_CONFIG } from '@/core/settings';
 import { ApiService } from '@/core/services/api.service';
-import { ToastService } from '@jagveer/platform/ui';
+import { ToastService } from '@jagveerllc/platform/ui';
 import { WorkspaceService } from '@/core/workspace.service';
 import { valuesAfter } from '@/player/changes';
 import { PlayerFrameComponent } from '@/player/player-frame.component';

@@ -1,6 +1,6 @@
-import { type ToastService } from '@jagveer/platform/ui';
-import { asProblem, errorMessage, problemLinks } from '@jagveer/platform/http';
-import { formatDate } from '@jagveer/platform/i18n';
+import { type ToastService } from '@jagveerllc/platform/ui';
+import { asProblem, errorMessage, problemLinks } from '@jagveerllc/platform/http';
+import { formatDate } from '@jagveerllc/platform/i18n';
 import type { WorkspaceService } from '@/core/workspace.service';
 import {
   ENDED_RUN_STATUSES,

@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal, untracked } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { errorMessage } from '@jagveer/platform/http';
+import { errorMessage } from '@jagveerllc/platform/http';
 import { APP_CONFIG } from '@/core/settings';
 import { ApiService } from '@/core/services/api.service';
 import type { DataFile, DataLimits } from '@/api/types';

@@ -42,9 +42,7 @@ COPY player/package.json player/package-lock.json player/
 RUN --mount=type=cache,target=/root/.npm \
     cd player && npm ci --ignore-scripts --no-audit --no-fund
 COPY spa/chaox/package.json spa/chaox/package-lock.json spa/chaox/
-# The npmrc secret is the login for the private registry of the shared packages (cloudbuild/packages.py).
 RUN --mount=type=cache,target=/root/.npm \
-    --mount=type=secret,id=npmrc,target=/root/.npmrc \
     cd spa/chaox && npm ci --ignore-scripts --no-audit --no-fund
 
 COPY player/ player/

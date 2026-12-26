@@ -1,8 +1,8 @@
 import { Component, type ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { CommentRow, type CommentView } from '@jagveer/platform/comments';
-import { LoadMore, pagedList } from '@jagveer/platform/lists';
-import { Announcer, LoadErrorComponent } from '@jagveer/platform/ui';
+import { CommentRow, type CommentView } from '@jagveerllc/platform/comments';
+import { LoadMore, pagedList } from '@jagveerllc/platform/lists';
+import { Announcer, LoadErrorComponent } from '@jagveerllc/platform/ui';
 import { firstValueFrom, map } from 'rxjs';
 import type { OwnComment } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';

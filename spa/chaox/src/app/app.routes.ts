@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import type { Routes } from '@angular/router';
-import { authGuard, signedInMatch } from '@jagveer/platform/auth';
-import { filesPage, settingsPages, workspaceSettingsPages } from '@jagveer/platform/settings';
+import { authGuard, signedInMatch } from '@jagveerllc/platform/auth';
+import { filesPage, settingsPages, workspaceSettingsPages } from '@jagveerllc/platform/settings';
 import {
   WorkspaceHomePage,
   WorkspaceShell,
@@ -9,8 +9,8 @@ import {
   signInRoutes,
   workspaceGuard,
   workspaceHomeGuard,
-} from '@jagveer/platform/shell';
-import { unsavedChangesGuard } from '@jagveer/platform/ui';
+} from '@jagveerllc/platform/shell';
+import { unsavedChangesGuard } from '@jagveerllc/platform/ui';
 import { APP_CONFIG, agentRunsEnabled } from '@/core/settings';
 import { MainLayout } from '@/layouts/main-layout';
 
@@ -144,7 +144,7 @@ export const routes: Routes = [
         title: 'Notifications',
         data: { subtitle: 'New comments on what you made, and after your own.' },
         loadComponent: () =>
-          import('@jagveer/platform/notifications').then((m) => m.NotificationsPage),
+          import('@jagveerllc/platform/notifications').then((m) => m.NotificationsPage),
       },
       settingsPages([
         {
@@ -152,7 +152,7 @@ export const routes: Routes = [
           canActivate: [authGuard],
           title: 'Notifications',
           loadComponent: () =>
-            import('@jagveer/platform/notifications').then((m) => m.NotificationSettings),
+            import('@jagveerllc/platform/notifications').then((m) => m.NotificationSettings),
         },
         {
           path: 'settings/comments',

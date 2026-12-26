@@ -4,7 +4,7 @@
  * shown.
  */
 
-import { formatNumber } from '@jagveer/platform/i18n';
+import { formatNumber } from '@jagveerllc/platform/i18n';
 import type { Run } from '@/api/types';
 
 /**

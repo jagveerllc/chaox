@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, input, output } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '@jagveer/platform/auth';
-import { PageTitle } from '@jagveer/platform/shell';
+import { AuthService } from '@jagveerllc/platform/auth';
+import { PageTitle } from '@jagveerllc/platform/shell';
 
 /** In place of a simulation's page when it can't be shown: it isn't there (or isn't shared), or it couldn't load. */
 @Component({

@@ -18,7 +18,7 @@ services:
       LIMITS: >-
         {"members":null,"simulations":null,"concurrent_cloud_runs":4,"max_run_minutes":10,"run_retention_days":null,"max_sweep_runs":100,"storage_mb":5120,"monthly_delivery_mb":2048}
     volumes:
-      - ./spa/chaox/node_modules/@jagveer/platform/test-accounts:/accounts:ro
+      - ./spa/chaox/node_modules/@jagveerllc/platform/test-accounts:/accounts:ro
     ports:
       - "127.0.0.1:${ACCOUNTS_PORT:-8081}:8080"
     healthcheck:

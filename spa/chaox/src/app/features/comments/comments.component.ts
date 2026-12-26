@@ -14,13 +14,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuthService, DeviceDrafts } from '@jagveer/platform/auth';
-import { CommentBox, CommentRow } from '@jagveer/platform/comments';
-import { errorMessage } from '@jagveer/platform/http';
-import { LoadMore, pagedList } from '@jagveer/platform/lists';
-import { Announcer, LoadErrorComponent } from '@jagveer/platform/ui';
+import { AuthService, DeviceDrafts } from '@jagveerllc/platform/auth';
+import { CommentBox, CommentRow } from '@jagveerllc/platform/comments';
+import { errorMessage } from '@jagveerllc/platform/http';
+import { LoadMore, pagedList } from '@jagveerllc/platform/lists';
+import { Announcer, LoadErrorComponent } from '@jagveerllc/platform/ui';
 import { firstValueFrom } from 'rxjs';
-import { RegionNumberPipe } from '@jagveer/platform/i18n';
+import { RegionNumberPipe } from '@jagveerllc/platform/i18n';
 import type { ItemComment, SecretLinkKind } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';
 

@@ -1,5 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { type Workspace, Workspaces } from '@jagveer/platform/shell';
+import { type Workspace, Workspaces } from '@jagveerllc/platform/shell';
 import { APP_CONFIG } from './settings';
 
 /** The person's workspaces, and what Chaox asks about the current one: the installation has it and the plan too. */

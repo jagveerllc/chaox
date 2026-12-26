@@ -1,5 +1,5 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
-import { AuthService, DeviceDrafts } from '@jagveer/platform/auth';
+import { AuthService, DeviceDrafts } from '@jagveerllc/platform/auth';
 import type { SimulationDetail } from '@/api/types';
 
 /** What isn't saved in the editor: null for what is as saved. */

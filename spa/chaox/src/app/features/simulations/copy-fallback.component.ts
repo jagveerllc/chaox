@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, linkedSignal, input } from '@angular/core';
-import { ToastService, copyText } from '@jagveer/platform/ui';
+import { ToastService, copyText } from '@jagveerllc/platform/ui';
 
 /** Keep a denied clipboard write next to its action, including on insecure local origins. */
 @Component({

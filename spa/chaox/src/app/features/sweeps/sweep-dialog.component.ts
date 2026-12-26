@@ -1,5 +1,5 @@
 import { Component, input, output } from '@angular/core';
-import { Dialog } from '@jagveer/platform/ui';
+import { Dialog } from '@jagveerllc/platform/ui';
 import type { ParamJSON, Sweep } from '@/api/types';
 import { SweepDetailComponent } from './sweep-detail.component';
 

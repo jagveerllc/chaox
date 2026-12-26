@@ -32,7 +32,7 @@ build() {
   docker push "$REGISTRY/images/chaox-$1:$TAG"
 }
 build backend
-build frontend --secret id=npmrc,src="$HOME/.npmrc"
+build frontend
 build cloudrunner
 build objstore
 build runtime --target runtime

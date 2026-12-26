@@ -12,8 +12,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin } from 'rxjs';
-import { errorMessage, isNotFound } from '@jagveer/platform/http';
-import { LoadErrorComponent } from '@jagveer/platform/ui';
+import { errorMessage, isNotFound } from '@jagveerllc/platform/http';
+import { LoadErrorComponent } from '@jagveerllc/platform/ui';
 import type { Run, Sweep } from '@/api/types';
 import { ApiService } from '@/core/services/api.service';
 import { CompareChartComponent } from '@/features/compare/compare-chart.component';

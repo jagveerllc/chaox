@@ -9,8 +9,8 @@ import {
   signal,
 } from '@angular/core';
 import type { ExportPanel, VideoFormat } from '@chaox/player';
-import { Dialog } from '@jagveer/platform/ui';
-import { errorMessage } from '@jagveer/platform/http';
+import { Dialog } from '@jagveerllc/platform/ui';
+import { errorMessage } from '@jagveerllc/platform/http';
 import type { Run } from '@/api/types';
 import {
   MAX_TITLE,
