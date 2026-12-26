@@ -2,7 +2,7 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
-## Unreleased
+## 0.38.0 (2026-12-26)
 
 - **Source code** in the footer leads to the source of exactly the release that runs. If you host Chaox with changed code, set
   `Links:source` to yours ([settings](docs/shared-settings.md)).
