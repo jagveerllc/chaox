@@ -2,6 +2,12 @@
 
 Changes for people using Chaox, agents and self-hosters. Releases before 0.3.0 have their notes on GitHub.
 
+## Unreleased
+
+- **Source code** in the footer leads to the source of exactly the release that runs. If you host Chaox with changed code, set
+  `Links:source` to yours ([settings](docs/shared-settings.md)).
+- [TRADEMARKS.md](TRADEMARKS.md) says how the names and logos may be used.
+
 ## 0.37.1 (2026-12-26)
 
 - The notice says who the authors are, and the links in this changelog work without the old tags.

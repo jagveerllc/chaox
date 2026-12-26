@@ -79,7 +79,8 @@ those, and CI runs every example in both. `chaox` itself depends on numpy only.
 
 **This repository is open source.** No hosted names, domains, cloud projects, prices or secrets, and no billing or
 marketing pages. An integration that isn't configured is off and never stops the start. One that is chosen without its
-required settings does.
+required settings does. Only the README's links to the running app, TRADEMARKS.md, NOTICE and `Links:Source` name the
+company or its addresses.
 
 ## Conventions
 
