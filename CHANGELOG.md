@@ -20,6 +20,13 @@ Changes for people using Chaox, agents and self-hosters.
   - The chart's notes say when the cloudrunner may reach any address on the ports of the Kubernetes API, and
     [Self-hosting](docs/self-hosting.md) says how to close that.
   - Files that the API sets aside while it works can be read by its own user only.
+  - The web server's log has no queries and no referrers any more, so no sign-in code or signed link either. `/health/` isn't public: probes
+    and monitors ask the API's own port.
+  - The web server answers 404 where runs send their results and ask the model. Only pods inside the cluster use those addresses.
+  - The chart's network policies keep pods away from the metadata servers of more clouds, also over IPv6. Without an Ingress or HTTPRoute,
+    only the web app and the release itself reach the API: name anything else in `networkPolicy.ingressFrom`.
+  - `backend.tmpSizeLimit` in the chart limits what `/tmp` holds, 1 GiB unless you change it.
+  - The settings page says what a chart makes up by itself, and what that means for Argo CD.
 
 ## 0.38.0 (2026-12-26)
 
