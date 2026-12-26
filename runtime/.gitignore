@@ -1,0 +1,4 @@
+# Runs written by `chaox run` (default output directory)
+.chaox/
+# Pyodide parity scripts
+scripts/node_modules/

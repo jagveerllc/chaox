@@ -1,0 +1,9 @@
+{{- /* This file is a copy: change it in the shared packages' repository (shared/), whose tools/repos.py keeps every copy the same. */ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "chaox.fullname" . }}
+  labels:
+    {{- include "chaox.labels" . | nindent 4 }}
+data:
+  {{- include "chaox.configFiles" . | nindent 2 }}

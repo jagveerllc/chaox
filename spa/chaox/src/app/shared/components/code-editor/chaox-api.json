@@ -1,0 +1,693 @@
+{
+  "functions": [
+    {
+      "name": "params",
+      "group": "Parameters and settings",
+      "params": [
+        {
+          "name": "**declared"
+        }
+      ],
+      "doc": [
+        "Declare the simulation's parameters at the top of the file.",
+        "Each value is a plain number or boolean, or `cx.number()`, `cx.integer()`, `cx.boolean()` or `cx.choice()` with literal arguments: `params = cx.params(n=cx.integer(200, min=10, max=5000), rate=0.3, wrap=True)`.",
+        "Read values in setup and step as `sim.params.n` (or `params.n`)."
+      ]
+    },
+    {
+      "name": "number",
+      "group": "Parameters and settings",
+      "params": [
+        {
+          "name": "default"
+        },
+        {
+          "name": "min",
+          "default": "None"
+        },
+        {
+          "name": "max",
+          "default": "None"
+        },
+        {
+          "name": "step",
+          "default": "None"
+        },
+        {
+          "name": "help",
+          "default": "None"
+        },
+        {
+          "name": "unit",
+          "default": "None"
+        },
+        {
+          "name": "live",
+          "default": "False"
+        }
+      ],
+      "doc": [
+        "A real-valued parameter, e.g. `cx.number(0.5, min=0, max=1, help=\"Infection rate\")`.",
+        "`live=True` lets people change it while the run goes on: `sim.params` has the new value from the next step."
+      ]
+    },
+    {
+      "name": "integer",
+      "group": "Parameters and settings",
+      "params": [
+        {
+          "name": "default"
+        },
+        {
+          "name": "min",
+          "default": "None"
+        },
+        {
+          "name": "max",
+          "default": "None"
+        },
+        {
+          "name": "step",
+          "default": "None"
+        },
+        {
+          "name": "help",
+          "default": "None"
+        },
+        {
+          "name": "unit",
+          "default": "None"
+        },
+        {
+          "name": "live",
+          "default": "False"
+        }
+      ],
+      "doc": [
+        "A whole-number parameter, e.g. `cx.integer(200, min=10, max=5000, help=\"Number of agents\")`.",
+        "`live=True` lets people change it while the run goes on, as with `cx.number()`."
+      ]
+    },
+    {
+      "name": "boolean",
+      "group": "Parameters and settings",
+      "params": [
+        {
+          "name": "default"
+        },
+        {
+          "name": "help",
+          "default": "None"
+        },
+        {
+          "name": "live",
+          "default": "False"
+        }
+      ],
+      "doc": [
+        "An on/off parameter, e.g. `cx.boolean(True, help=\"Wrap around the edges\")`.",
+        "`live=True` lets people switch it while the run goes on, as with `cx.number()`."
+      ]
+    },
+    {
+      "name": "choice",
+      "group": "Parameters and settings",
+      "params": [
+        {
+          "name": "default"
+        },
+        {
+          "name": "options"
+        },
+        {
+          "name": "help",
+          "default": "None"
+        },
+        {
+          "name": "live",
+          "default": "False"
+        }
+      ],
+      "doc": [
+        "One of a fixed list, e.g. `cx.choice(\"random\", [\"random\", \"grid\", \"ring\"])`.",
+        "`live=True` lets people choose another while the run goes on, as with `cx.number()`."
+      ]
+    },
+    {
+      "name": "settings",
+      "group": "Parameters and settings",
+      "params": [
+        {
+          "name": "steps",
+          "default": "None"
+        },
+        {
+          "name": "dt",
+          "default": "None"
+        },
+        {
+          "name": "record_every",
+          "default": "None"
+        }
+      ],
+      "doc": [
+        "Default run settings: `cx.settings(steps=600, dt=0.1)`. A run can override each of them."
+      ]
+    },
+    {
+      "name": "points",
+      "group": "What the player shows",
+      "params": [
+        {
+          "name": "name"
+        },
+        {
+          "name": "xy"
+        },
+        {
+          "name": "color",
+          "default": "None"
+        },
+        {
+          "name": "size",
+          "default": "None"
+        },
+        {
+          "name": "label",
+          "default": "None"
+        },
+        {
+          "name": "bounds",
+          "default": "None"
+        },
+        {
+          "name": "trail",
+          "default": "0"
+        },
+        {
+          "name": "ids",
+          "default": "None"
+        },
+        {
+          "name": "heading",
+          "default": "None"
+        },
+        {
+          "name": "sight",
+          "default": "None"
+        },
+        {
+          "name": "wrap",
+          "default": "False"
+        },
+        {
+          "name": "glyph",
+          "default": "None"
+        },
+        {
+          "name": "layer_on",
+          "default": "None"
+        },
+        {
+          "name": "x_label",
+          "default": "None"
+        },
+        {
+          "name": "y_label",
+          "default": "None"
+        },
+        {
+          "name": "palette",
+          "default": "'viridis'"
+        },
+        {
+          "name": "vmin",
+          "default": "None"
+        },
+        {
+          "name": "vmax",
+          "default": "None"
+        },
+        {
+          "name": "states",
+          "default": "None"
+        }
+      ],
+      "doc": [
+        "Show points in 2D: `cx.points(\"flock\", positions, color=speeds, bounds=(0, 0, 100, 100))`.",
+        "`xy` is an (n, 2) array of x, y (or one (x, y) pair). `color` is one CSS color for all, one per point (CSS colors as text), or numbers mapped through `palette` (scaled by vmin/vmax, else by the data). When colors mean something, name them: `states={\"Healthy\": \"#4c78a8\", \"Sick\": \"#e45756\"}` draws a key, and `color` is then each point's state, counted from 0. `size` is a radius in pixels or one per point. `trail` draws each point's last few positions. `ids` are unique integer identities that persist across reordered frames. `heading` is the direction in radians from +x. `sight` is an inspection radius in world units, with periodic boundaries for `wrap=True`. `glyph` can be \"person\" or \"station\" instead of a dot. `layer_on` draws them over an earlier channel, in its bounds. `x_label` and `y_label` make a scatter plot of two quantities: axes with numbers, each with a scale of its own."
+      ]
+    },
+    {
+      "name": "network",
+      "group": "What the player shows",
+      "params": [
+        {
+          "name": "name"
+        },
+        {
+          "name": "graph",
+          "default": "None"
+        },
+        {
+          "name": "edges",
+          "default": "None"
+        },
+        {
+          "name": "nodes",
+          "default": "None"
+        },
+        {
+          "name": "pos",
+          "default": "None"
+        },
+        {
+          "name": "color",
+          "default": "None"
+        },
+        {
+          "name": "size",
+          "default": "None"
+        },
+        {
+          "name": "labels",
+          "default": "None"
+        },
+        {
+          "name": "bounds",
+          "default": "None"
+        },
+        {
+          "name": "palette",
+          "default": "'viridis'"
+        },
+        {
+          "name": "vmin",
+          "default": "None"
+        },
+        {
+          "name": "vmax",
+          "default": "None"
+        },
+        {
+          "name": "states",
+          "default": "None"
+        }
+      ],
+      "doc": [
+        "Show a graph: `cx.network(\"contacts\", G, color=node_colors)` with a networkx graph, or `cx.network(\"roads\", edges=pairs, nodes=n)` with an (m, 2) array of node indices.",
+        "`pos` gives node positions, as an (n, 2) array or a {node: (x, y)} dict such as networkx layouts return; without it the player lays the graph out itself. `color`, `size` and `states` work as in cx.points(), in the order of `graph.nodes`."
+      ]
+    },
+    {
+      "name": "grid",
+      "group": "What the player shows",
+      "params": [
+        {
+          "name": "name"
+        },
+        {
+          "name": "values"
+        },
+        {
+          "name": "bounds",
+          "default": "None"
+        },
+        {
+          "name": "vmin",
+          "default": "None"
+        },
+        {
+          "name": "vmax",
+          "default": "None"
+        },
+        {
+          "name": "palette",
+          "default": "'viridis'"
+        },
+        {
+          "name": "states",
+          "default": "None"
+        }
+      ],
+      "doc": [
+        "Show a 2D array as a heatmap: `cx.grid(\"temperature\", T, vmin=0, vmax=100, palette=\"magma\")`.",
+        "`values[row, col]`: row 0 is drawn at the bottom (y = ymin). Without vmin/vmax the colors scale to the data. For discrete states, pass an ordered mapping of state names to hex colors, indexed from 0."
+      ]
+    },
+    {
+      "name": "shapes",
+      "group": "What the player shows",
+      "params": [
+        {
+          "name": "name"
+        },
+        {
+          "name": "shapes"
+        },
+        {
+          "name": "color",
+          "default": "None"
+        },
+        {
+          "name": "width",
+          "default": "None"
+        },
+        {
+          "name": "fill",
+          "default": "True"
+        },
+        {
+          "name": "label",
+          "default": "None"
+        },
+        {
+          "name": "bounds",
+          "default": "None"
+        },
+        {
+          "name": "layer_on",
+          "default": "None"
+        },
+        {
+          "name": "palette",
+          "default": "'viridis'"
+        },
+        {
+          "name": "vmin",
+          "default": "None"
+        },
+        {
+          "name": "vmax",
+          "default": "None"
+        },
+        {
+          "name": "states",
+          "default": "None"
+        }
+      ],
+      "doc": [
+        "Draw lines, areas and maps in the picture's coordinates: `cx.shapes(\"walls\", [{\"line\": [(0, 0), (10, 5)]}])`.",
+        "`shapes` is a list with one of `{\"line\": points}`, `{\"arrow\": points}`, `{\"polygon\": points}`, `{\"rect\": (x, y, width, height)}` and `{\"circle\": (x, y, radius)}` per shape, or the content of a GeoJSON file, whose features are the shapes. `color`, `palette`, `vmin`, `vmax` and `states` work as in cx.points(), one per shape; without a color shapes are gray. `width` is the width of lines in pixels, one for all or one per shape. `fill=False` draws only the outline of areas. `label` is one text per shape. Without `bounds` the view fits the shapes as they are first drawn. `layer_on` draws them over an earlier channel, and points can lie on shapes."
+      ]
+    },
+    {
+      "name": "bars",
+      "group": "What the player shows",
+      "params": [
+        {
+          "name": "name"
+        },
+        {
+          "name": "values"
+        },
+        {
+          "name": "labels",
+          "default": "None"
+        },
+        {
+          "name": "edges",
+          "default": "None"
+        },
+        {
+          "name": "color",
+          "default": "None"
+        },
+        {
+          "name": "vmin",
+          "default": "None"
+        },
+        {
+          "name": "vmax",
+          "default": "None"
+        },
+        {
+          "name": "x_label",
+          "default": "None"
+        },
+        {
+          "name": "y_label",
+          "default": "None"
+        }
+      ],
+      "doc": [
+        "Show one bar per number: `cx.bars(\"votes\", [12, 7, 3], labels=[\"Red\", \"Blue\", \"Green\"])`.",
+        "`values` can also be a dict of labels and numbers. Without `labels` the bars are numbered from 0. Bars that each cover a range of numbers, such as an age group, take `edges` instead: one more than there are bars. `color` is one CSS color, or one per bar. The bars start at 0, and the axis fits the frame's bars unless `vmin` and `vmax` fix it. To count how often values occur, use cx.histogram()."
+      ]
+    },
+    {
+      "name": "histogram",
+      "group": "What the player shows",
+      "params": [
+        {
+          "name": "name"
+        },
+        {
+          "name": "values"
+        },
+        {
+          "name": "bins",
+          "default": "20"
+        },
+        {
+          "name": "range",
+          "default": "None"
+        },
+        {
+          "name": "color",
+          "default": "None"
+        },
+        {
+          "name": "vmax",
+          "default": "None"
+        },
+        {
+          "name": "x_label",
+          "default": "None"
+        },
+        {
+          "name": "y_label",
+          "default": "None"
+        }
+      ],
+      "doc": [
+        "Count how often values occur, as bars: `cx.histogram(\"wealth\", sim.wealth, x_label=\"coins\")`.",
+        "`bins` is about how many bars there are. Their edges are round numbers that fit every value shown so far, so the range changes only when a value doesn't fit. `range=(low, high)` fixes it, with exactly `bins` bars, and the panel says how many values are outside. `bins` can also be the edges themselves. NaN and infinity aren't counted. `color` is one CSS color, and `vmax` fixes the top of the axis."
+      ]
+    },
+    {
+      "name": "metric",
+      "group": "What the player shows",
+      "params": [
+        {
+          "name": "name"
+        },
+        {
+          "name": "value"
+        },
+        {
+          "name": "group",
+          "default": "None"
+        },
+        {
+          "name": "unit",
+          "default": "None"
+        }
+      ],
+      "doc": [
+        "Record one number for this step, drawn as a line over time.",
+        "Metrics with the same `group` share a chart: `cx.metric(\"infected\", i, group=\"SIR\")`. A second call with the same name in one step replaces the first. NaN, infinity and None are recorded as missing."
+      ]
+    },
+    {
+      "name": "measured",
+      "group": "What the player shows",
+      "params": [
+        {
+          "name": "name"
+        },
+        {
+          "name": "t"
+        },
+        {
+          "name": "values"
+        }
+      ],
+      "doc": [
+        "Compare a metric with real numbers: `cx.measured(\"infected\", table[\"day\"], table[\"cases\"])` in setup().",
+        "The player draws them as dots over the metric's line, and the run's result gets `\"infected error\"`: how far the line is from the dots, as the root mean square of the differences. `t` is in the run's own time (what step() emits is at `sim.t + dt`), in any order. Rows with a missing number are left out."
+      ]
+    },
+    {
+      "name": "value",
+      "group": "What the player shows",
+      "params": [
+        {
+          "name": "name"
+        },
+        {
+          "name": "obj"
+        }
+      ],
+      "doc": [
+        "Show any JSON-like value (numbers, text, lists, dicts), e.g. a card of current statistics."
+      ]
+    },
+    {
+      "name": "log",
+      "group": "What the player shows",
+      "params": [
+        {
+          "name": "message"
+        },
+        {
+          "name": "level",
+          "default": "'info'"
+        }
+      ],
+      "doc": [
+        "Write a line to the run's log. `print()` works too (as level info)."
+      ]
+    },
+    {
+      "name": "data",
+      "group": "Data files and models",
+      "params": [
+        {
+          "name": "name"
+        }
+      ],
+      "doc": [
+        "The path of one of the simulation's data files, e.g. `pd.read_csv(cx.data(\"cities.csv\"))`.",
+        "Works at the top level of the file and in setup, step, done and summary. A name the simulation doesn't have raises FileNotFoundError, which lists the files it has (`cx.data_files()`). The files are read-only."
+      ]
+    },
+    {
+      "name": "llm",
+      "group": "Data files and models",
+      "params": [
+        {
+          "name": "prompt"
+        },
+        {
+          "name": "system",
+          "default": "None"
+        },
+        {
+          "name": "schema",
+          "default": "None"
+        },
+        {
+          "name": "max_tokens",
+          "default": "512"
+        },
+        {
+          "name": "temperature",
+          "default": "None"
+        },
+        {
+          "name": "model",
+          "default": "None"
+        }
+      ],
+      "doc": [
+        "Ask the run's language model once and return its answer: text, or with `schema` (a JSON schema) the parsed JSON value, checked against the schema (one retry when the model's answer doesn't fit).",
+        "`model` picks another model than the run's own: on a server one of the models it offers (some count more usage per token), on a laptop any model of `CHAOX_LLM_PROVIDER`. Calls work in server runs (when the server and the workspace have AI) and on a laptop with `CHAOX_LLM_PROVIDER` set; in the browser they raise `cx.LLMError` (\"cx.llm needs a server run\"). Every call is recorded in the run's llm.jsonl, so `chaox run --llm-replay` can repeat the run exactly. For many agents, ask them all at once with `cx.llm_batch`."
+      ]
+    },
+    {
+      "name": "llm_batch",
+      "group": "Data files and models",
+      "params": [
+        {
+          "name": "prompts"
+        },
+        {
+          "name": "system",
+          "default": "None"
+        },
+        {
+          "name": "schema",
+          "default": "None"
+        },
+        {
+          "name": "max_tokens",
+          "default": "512"
+        },
+        {
+          "name": "temperature",
+          "default": "None"
+        },
+        {
+          "name": "model",
+          "default": "None"
+        }
+      ],
+      "doc": [
+        "Ask the run's language model every prompt at once (they run concurrently on the host's side) and return the answers in order: one call per step can serve every agent. Options as for `cx.llm`. If any prompt fails, `cx.LLMError` is raised (the calls that succeeded are still recorded and counted)."
+      ]
+    }
+  ],
+  "sim": [
+    {
+      "name": "params",
+      "doc": "this run's parameter values"
+    },
+    {
+      "name": "rng",
+      "doc": "a seeded `numpy.random.Generator`: use it for all randomness"
+    },
+    {
+      "name": "seed",
+      "doc": "the run's seed (an int), for seeding other libraries"
+    },
+    {
+      "name": "t",
+      "doc": "time at the start of the current step (0.0 in setup)"
+    },
+    {
+      "name": "dt",
+      "doc": "the step's dt (also passed to `step`)"
+    },
+    {
+      "name": "step",
+      "doc": "completed steps so far (0 in setup and in the first step)"
+    },
+    {
+      "name": "steps",
+      "doc": "the number of steps planned for this run (None in an open-ended live run)"
+    }
+  ],
+  "packages": [
+    {
+      "module": "numpy",
+      "name": "numpy",
+      "version": "2.4.6"
+    },
+    {
+      "module": "scipy",
+      "name": "scipy",
+      "version": "1.18.0"
+    },
+    {
+      "module": "pandas",
+      "name": "pandas",
+      "version": "3.0.2"
+    },
+    {
+      "module": "networkx",
+      "name": "networkx",
+      "version": "3.6.1"
+    },
+    {
+      "module": "simpy",
+      "name": "SimPy",
+      "version": "4.1.2"
+    },
+    {
+      "module": "mesa",
+      "name": "Mesa",
+      "version": "3.5.4"
+    }
+  ]
+}

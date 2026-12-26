@@ -1,0 +1,179 @@
+# CI on Cloud Build: every push to main (trigger ci-<repo>), in parallel lines on one machine:
+#
+#   scripts    shellcheck, yamllint, and no secrets in the repository's history
+#   images     the images of images.txt, and what the runtime image has installed
+#   web        the player, then the web app
+#   node       after the web line: the player page, every example in Pyodide, and the version a release stamps
+#   go         the Go modules, server runs (Go and the run worker) and known vulnerabilities
+#   python     the chaox package, the MCP contract, the AI eval's harness and the docs
+#   chart      helm lint, Kubernetes' schemas and template assertions for every ci/*-values.yaml
+#   backend    restore, build, missing-migration check and every test, against PostgreSQL and MinIO
+#   stack      the compose stack from the images, with stand-ins for Accounts and the AI model: smoke tests, the MCP
+#              contract, push and pull, the browser tests and the demos
+#
+# A failed check doesn't stop the others; the last step fails the build and names them. Test results go to
+# $_CI_REPORTS/$BUILD_ID/ when the trigger sets _CI_REPORTS. Nothing is pushed: publish.yaml publishes. The jobs are in
+# jobs.sh, and the cb_ functions in lib.sh. The machine has 8 GB, so the backend waits for the images, which build it too.
+
+substitutions:
+  _REGISTRY: ""
+  _NPM_REGISTRY: ""
+  _NUGET_REPOSITORY: ""
+  _PACKAGE_READER: ""
+  _CI_REPORTS: ""
+  _CONNECTION: ""
+  _TEST_COMMIT: ""
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  substitutionOption: ALLOW_LOOSE
+  machineType: E2_HIGHCPU_8
+  env:
+    - BUILD_ID=$BUILD_ID
+    - PROJECT_ID=$PROJECT_ID
+    - LOCATION=$LOCATION
+    - COMMIT_SHA=$COMMIT_SHA
+    - REPO_NAME=$REPO_NAME
+    - REGISTRY=$_REGISTRY
+    - NPM_REGISTRY=$_NPM_REGISTRY
+    - NUGET_REPOSITORY=$_NUGET_REPOSITORY
+    - PACKAGE_READER=$_PACKAGE_READER
+    - CI_REPORTS=$_CI_REPORTS
+    - CONNECTION=$_CONNECTION
+    - TEST_COMMIT=$_TEST_COMMIT
+    - DOTNET_NOLOGO=true
+    - DOTNET_CLI_TELEMETRY_OPTOUT=true
+
+timeout: 4800s
+
+steps:
+  # The checks of the source files come before anything writes to the checkout. Then what the other steps use.
+  - id: scripts
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        . cloudbuild/jobs.sh
+        cb_begin_ci
+        cb_check lint cb_lint
+        cb_check secrets cb_secrets
+        python3 -I cloudbuild/packages.py
+        cb_postgres
+        start_minio
+        install_uv
+
+  - id: images
+    waitFor: [scripts]
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        . cloudbuild/jobs.sh
+        cb_check images cb_build_images load
+        cb_check runtime-image runtime_image
+
+  - id: web
+    waitFor: [scripts]
+    name: mirror.gcr.io/library/node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        . cloudbuild/jobs.sh
+        cb_check player player
+        cb_check frontend frontend
+
+  - id: node
+    waitFor: [web]
+    name: mirror.gcr.io/library/node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        . cloudbuild/jobs.sh
+        cb_check sandbox sandbox
+        cb_check pyodide pyodide
+        cb_install jq
+        cb_check release-version scripts/set-version-test.sh
+
+  - id: go
+    waitFor: [scripts]
+    name: mirror.gcr.io/library/golang:1.27-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        . cloudbuild/jobs.sh
+        cb_check go go_tests
+        cb_check server-runs server_runs
+        cb_check govulncheck govulncheck
+
+  - id: python
+    waitFor: [scripts]
+    name: mirror.gcr.io/library/python:3.13@sha256:c755b9da2bbf247d2ee0b9ea65436657f28b6e16fe086a8f5a3db99eea1d46de
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        . cloudbuild/jobs.sh
+        cb_check runtime runtime_tests
+        cb_check mcp mcp
+        cb_check eval eval_harness
+        cb_check docs docs
+
+  - id: chart
+    waitFor: [scripts]
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        . cloudbuild/jobs.sh
+        cb_check chart cb_charts
+
+  - id: backend
+    waitFor: [images]
+    name: mcr.microsoft.com/dotnet/sdk:10.0@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        . cloudbuild/jobs.sh
+        cb_check backend backend
+
+  # On the build VM's 127.0.0.1, with the web app's packages: the stand-in for Accounts is one of them.
+  - id: stack
+    waitFor: [images, web]
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        . cloudbuild/jobs.sh
+        if cb_failed images || cb_failed frontend; then cb_log "no images or no web app: no stack"; exit 0; fi
+        cb_check stack stack
+        if cb_failed stack; then docker compose ps -a; docker compose logs --no-color --tail 300; fi
+        docker compose down --volumes >/dev/null 2>&1 || true
+
+  # Test results, whatever the checks found.
+  - id: reports
+    waitFor: [node, go, python, chart, backend, stack]
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        . cloudbuild/jobs.sh
+        reports
+
+  - id: ci-verified
+    name: gcr.io/cloud-builders/docker:20.10.24@sha256:437b6f5371dbf48293e0c5188fb2fe2a3ac2413359b643dcff6d24c099dc7dc6
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        . cloudbuild/lib.sh
+        cb_verify_ci lint secrets images runtime-image player frontend sandbox pyodide release-version go server-runs \
+          govulncheck runtime mcp eval docs chart backend stack

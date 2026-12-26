@@ -1,0 +1,28 @@
+apiVersion: v2
+name: chaox
+description: Chaox, a platform for writing, running and sharing simulations in plain Python, in the browser and on the server.
+type: application
+# version and appVersion are set from the git tag when a release is packaged
+# (helm package --version X.Y.Z --app-version X.Y.Z).
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.27.0-0"
+home: https://github.com/jzingh98/chaox
+icon: https://raw.githubusercontent.com/jzingh98/chaox/main/spa/chaox/public/favicon.svg
+sources:
+  - https://github.com/jzingh98/chaox
+keywords:
+  - chaox
+  - simulation
+  - python
+  - agent-based-model
+maintainers:
+  - name: jzingh98
+    url: https://github.com/jzingh98
+annotations:
+  artifacthub.io/license: AGPL-3.0-only
+  artifacthub.io/links: |
+    - name: Documentation
+      url: https://github.com/jzingh98/chaox/blob/main/docs/self-hosting.md
+    - name: Configuration reference
+      url: https://github.com/jzingh98/chaox/blob/main/docs/configuration.md

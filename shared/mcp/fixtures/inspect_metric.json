@@ -1,0 +1,24 @@
+{
+  "valid_inputs": [
+    {"run_id":"r1","metric":"queue size"},
+    {"run_id":"r1","metric":"queue size","from_step":0,"to_step":8,"max_points":0,"threshold":3,"relation":"at_most"}
+  ],
+  "invalid_inputs": [
+    {},
+    {"run_id":"r1","metric":""},
+    {"run_id":"r1","metric":"x","max_points":51},
+    {"run_id":"r1","metric":"x","to_step":-3},
+    {"run_id":"r1","metric":"x","from_step":2.1},
+    {"run_id":"r1","metric":"x","relation":"below"},
+    {"run_id":"r1","metric":"x","every":10}
+  ],
+  "outputs": [
+    {
+      "run_id":"r1","metric":"queue size","status":"time_limit","steps_completed":2,"unit":"people",
+      "from_step":1,"to_step":2,"rows":2,"missing":1,"truncated":true,"points":[{"step":1,"t":0.5,"value":null,"url":null}],
+      "min":{"step":2,"t":1.0,"value":3,"url":null},"max":{"step":2,"t":1.0,"value":3,"url":null},
+      "threshold":3,"relation":"at_most","first_match":{"step":2,"t":1.0,"value":3,"url":null}
+    },
+    {"error":{"code":"not-found","message":"No recording for this run."}}
+  ]
+}

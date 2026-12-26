@@ -1,0 +1,141 @@
+{
+  "valid_inputs": [
+    {
+      "run_id": "20261105-084630-sim"
+    },
+    {
+      "run_id": "r1",
+      "wait_seconds": 25
+    }
+  ],
+  "invalid_inputs": [
+    {},
+    {
+      "run_id": ""
+    },
+    {
+      "run_id": "r1",
+      "wait_seconds": 26
+    }
+  ],
+  "outputs": [
+    {
+      "run_id": "20261105-084630-sim",
+      "status": "completed",
+      "kind": "quick",
+      "simulation_id": null,
+      "steps": 50,
+      "steps_completed": 50,
+      "t": 50.0,
+      "seed": 1,
+      "params": {
+        "n": 10
+      },
+      "duration_seconds": 0.41,
+      "summary": {
+        "x": 1.2
+      },
+      "error": null,
+      "metrics": {
+        "x": {
+          "last": 1.2,
+          "min": -2.1,
+          "max": 3.4,
+          "mean": 0.6,
+          "points": [
+            [
+              0,
+              0.1
+            ],
+            [
+              25,
+              null
+            ],
+            [
+              50,
+              1.2
+            ]
+          ]
+        }
+      },
+      "channels": {
+        "order": [
+          "x"
+        ],
+        "items": {
+          "x": {
+            "kind": "metric",
+            "group": null,
+            "unit": null
+          }
+        }
+      },
+      "logs_tail": [
+        {
+          "step": 3,
+          "t": 3.0,
+          "level": "info",
+          "message": "hello"
+        }
+      ],
+      "url": null,
+      "recording": {
+        "inline": {
+          "run.json": "e30=",
+          "metrics.csv": "c3RlcCx0LG5hbWUsdmFsdWUK"
+        }
+      },
+      "params_schema": [
+        {
+          "name": "n",
+          "kind": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "path": "/home/me/project/.chaox/runs/20261105-084630-sim",
+      "changes": [
+        {
+          "step": 120,
+          "params": {
+            "rate": 0.05,
+            "masks": true
+          }
+        }
+      ]
+    },
+    {
+      "run_id": "0b7c64f2-5a7e-4f3e-9d0e-3f1a2c9b8e41",
+      "name": "Baseline, 30 agents",
+      "status": "running",
+      "kind": "batch",
+      "simulation_id": "8d2f0c1e-7b4a-4c55-b6a1-2e9f3d4c5b6a",
+      "steps": 5000,
+      "steps_completed": 1200,
+      "t": null,
+      "seed": 7,
+      "params": {
+        "n": 30
+      },
+      "duration_seconds": null,
+      "summary": null,
+      "error": null,
+      "metrics": {},
+      "channels": {
+        "order": [],
+        "items": {}
+      },
+      "logs_tail": [],
+      "url": "https://chaox.example.com/simulations/8d2f0c1e-7b4a-4c55-b6a1-2e9f3d4c5b6a?run=0b7c64f2-5a7e-4f3e-9d0e-3f1a2c9b8e41",
+      "recording": null,
+      "params_schema": null
+    },
+    {
+      "error": {
+        "code": "not-found",
+        "message": "No run with id r9."
+      }
+    }
+  ]
+}

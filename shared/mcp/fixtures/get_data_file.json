@@ -1,0 +1,61 @@
+{
+  "valid_inputs": [
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "cities.csv"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "cities.csv",
+      "version": 1,
+      "max_bytes": 262144
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "simulation_id": "gravity-model-7c2e"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "cities.csv",
+      "max_bytes": 262145
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "cities.csv",
+      "max_bytes": 0
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "cities.csv",
+      "version": 0
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "a/b.csv"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "cities.csv",
+      "size": 1834,
+      "sha256": "3f8c3c1b9b7e1e9e5f0d4b1c2a6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d",
+      "truncated": false,
+      "text": "name,lat,lon,population\nAmsterdam,52.37,4.90,921402\n",
+      "path": "/home/me/project/.chaox/simulations/gravity-model-7c2e/data/cities.csv"
+    },
+    {
+      "name": "distances.npy",
+      "size": 80128,
+      "sha256": "0d5c8f2e6a1b4c7d9e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d",
+      "truncated": true,
+      "download_url": "https://chaox.example.com/api/simulations/0b9f/data/distances.npy?version=2&exp=1793000000&sig=abc"
+    },
+    {
+      "error": {
+        "code": "not-found",
+        "message": "Simulation gravity-model-7c2e has no data file 'cities.cvs' (data files: cities.csv, distances.npy)."
+      }
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "format": "chaox-run/1",
+  "chaox": "0.3.0.dev0",
+  "python": "3.14.10",
+  "platform": "darwin",
+  "packages": {
+    "numpy": "2.4.6",
+    "scipy": "1.18.0",
+    "pandas": "3.0.2",
+    "networkx": "3.6.1",
+    "simpy": "4.1.2",
+    "mesa": "3.5.2"
+  },
+  "filename": "boids.py",
+  "code_sha256": "42c0c641d2ba024e2a82ff05dabf7e659a3255d0711d4dc26b502ca2ae8fc5af",
+  "params": {
+    "n": 200,
+    "radius": 10.0,
+    "separation": 0.05,
+    "alignment": 0.05,
+    "cohesion": 0.005,
+    "max_speed": 2.0
+  },
+  "seed": 1,
+  "steps": 50,
+  "dt": 1.0,
+  "record_every": 1,
+  "status": "completed",
+  "steps_completed": 50,
+  "t": 50.0,
+  "started_at": "2026-11-02T04:21:15Z",
+  "duration_seconds": 11.689887,
+  "summary": {
+    "polarisation": 0.15723494989115044,
+    "mean_speed": 1.0075617271523405
+  },
+  "error": null,
+  "channels": {
+    "order": [
+      "flock",
+      "polarisation",
+      "mean speed"
+    ],
+    "items": {
+      "flock": {
+        "kind": "points"
+      },
+      "polarisation": {
+        "kind": "metric",
+        "group": null,
+        "unit": null
+      },
+      "mean speed": {
+        "kind": "metric",
+        "group": null,
+        "unit": "units/s"
+      }
+    }
+  },
+  "frames": {
+    "count": 51,
+    "chunks": [
+      {
+        "file": "frames/000000.cxf.gz",
+        "first_step": 0,
+        "last_step": 50,
+        "frames": 51
+      }
+    ]
+  },
+  "metrics": {
+    "file": "metrics.csv",
+    "rows": 102,
+    "names": [
+      "polarisation",
+      "mean speed"
+    ]
+  },
+  "logs": {
+    "file": "logs.jsonl",
+    "entries": 0,
+    "truncated": false
+  }
+}

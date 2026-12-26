@@ -1,0 +1,55 @@
+/* The page around the player. The player styles itself; this only sets the background and removes margins
+   so the host can size the iframe to the content (the page reports its height with a `resize` message). */
+:root {
+  color-scheme: dark;
+  --page-bg: #0b0b10;
+  --page-fg: #e7e7ee;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --page-bg: #ffffff;
+  --page-fg: #18181b;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--page-bg);
+  color: var(--page-fg);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+#player {
+  display: block;
+}
+/* The host gave the iframe a height of its own (a `layout` message). */
+.fill,
+.fill body,
+.fill #player {
+  height: 100%;
+}
+/* The page's heading, for screen readers: the player shows the simulation's name itself. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Hidden for a few seconds so it never flashes while the page script starts; unstyled (shown at once) when
+   the stylesheet was blocked too. */
+.boot-error {
+  margin: 16px;
+  font-size: 14px;
+  visibility: hidden;
+  animation: boot-error-show 0s linear 4s forwards;
+}
+@keyframes boot-error-show {
+  to {
+    visibility: visible;
+  }
+}

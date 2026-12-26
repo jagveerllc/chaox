@@ -1,0 +1,73 @@
+{
+  "valid_inputs": [
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "name": "Random walk"
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "name": "Random walk",
+      "description": "One walker.",
+      "readme": "# Notes",
+      "simulation_id": "random-walk-7c2e",
+      "new_version": true,
+      "workspace": "my-team",
+      "notes": "Walkers start at the origin."
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n"
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "name": ""
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "name": "x",
+      "public": true
+    },
+    {
+      "code": "x",
+      "name": "x",
+      "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "name": "x",
+      "simulation_id": "random-walk-7c2e",
+      "new_version": true,
+      "notes": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "name": "x",
+      "simulation_id": "random-walk-7c2e",
+      "new_version": true,
+      "notes": 7
+    }
+  ],
+  "outputs": [
+    {
+      "simulation_id": "random-walk-7c2e",
+      "version": 1,
+      "url": null,
+      "params_schema": [
+        {
+          "name": "n",
+          "kind": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "error": {
+        "code": "invalid-input",
+        "message": "The code has errors: line 3: SyntaxError: invalid syntax."
+      }
+    }
+  ]
+}

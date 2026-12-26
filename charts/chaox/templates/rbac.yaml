@@ -1,0 +1,39 @@
+{{- /*
+The cloudrunner creates one Job per check or run in the run Job namespace,
+then follows its pod for status, exit code and termination message. The Role
+lives in the Job namespace and is bound to the cloudrunner's ServiceAccount in
+the release namespace. No pods/log: the cloudrunner never reads run output
+from logs (recordings come through its worker API).
+*/}}
+{{- if and .Values.rbac.create .Values.cloudrunner.enabled }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "chaox.componentName" (list . "cloudrunner-jobs") }}
+  namespace: {{ include "chaox.runNamespace" . }}
+  labels:
+    {{- include "chaox.componentLabels" (dict "root" . "component" "cloudrunner") | nindent 4 }}
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "chaox.componentName" (list . "cloudrunner-jobs") }}
+  namespace: {{ include "chaox.runNamespace" . }}
+  labels:
+    {{- include "chaox.componentLabels" (dict "root" . "component" "cloudrunner") | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "chaox.componentName" (list . "cloudrunner-jobs") }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "chaox.cloudrunner.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

@@ -1,0 +1,186 @@
+{
+  "valid_inputs": [
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n"
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "params": {
+        "n": 5,
+        "wrap": true,
+        "layout": "grid"
+      }
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "simulation_id": "gravity-model-7c2e",
+      "version": 2
+    }
+  ],
+  "invalid_inputs": [
+    {},
+    {
+      "code": ""
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "params": {
+        "n": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "seed": 1
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "simulation_id": ""
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "simulation_id": "gravity-model-7c2e",
+      "version": 0
+    }
+  ],
+  "outputs": [
+    {
+      "ok": true,
+      "chaox": "0.3.0",
+      "problems": [],
+      "params": [
+        {
+          "name": "n",
+          "kind": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "settings": {
+        "steps": 200,
+        "dt": 1.0
+      },
+      "seed": 0,
+      "channels": {
+        "order": [
+          "x"
+        ],
+        "items": {
+          "x": {
+            "kind": "metric",
+            "group": null,
+            "unit": null
+          }
+        }
+      },
+      "setup_seconds": 0.0001,
+      "step_seconds": 0.0002,
+      "summary": {
+        "x": 0.3
+      },
+      "logs": []
+    },
+    {
+      "ok": false,
+      "chaox": "0.3.0",
+      "problems": [
+        {
+          "severity": "warning",
+          "message": "sim.py reads data file 'cities.csv', which this simulation doesn't have",
+          "line": 5,
+          "phase": "load",
+          "data_file": "cities.csv"
+        },
+        {
+          "severity": "error",
+          "message": "FileNotFoundError: no data file named 'cities.csv'; this simulation has no data files",
+          "line": 5,
+          "phase": "load",
+          "source_line": "cities = pd.read_csv(cx.data(\"cities.csv\"))",
+          "traceback": "Traceback (most recent call last):\n  File \"sim.py\", line 5, in <module>\n    cities = pd.read_csv(cx.data(\"cities.csv\"))\nFileNotFoundError: no data file named 'cities.csv'; this simulation has no data files\n",
+          "data_file": "cities.csv"
+        }
+      ],
+      "params": [],
+      "settings": {
+        "steps": 200,
+        "dt": 1.0
+      },
+      "seed": 0,
+      "channels": {
+        "order": [],
+        "items": {}
+      },
+      "setup_seconds": null,
+      "step_seconds": null,
+      "summary": null,
+      "logs": []
+    },
+    {
+      "ok": false,
+      "chaox": "0.3.0",
+      "problems": [
+        {
+          "severity": "error",
+          "message": "SyntaxError: invalid syntax",
+          "line": 3,
+          "phase": "load"
+        }
+      ],
+      "params": [],
+      "settings": {
+        "steps": 200,
+        "dt": 1.0
+      },
+      "seed": 0,
+      "channels": {
+        "order": [],
+        "items": {}
+      },
+      "setup_seconds": null,
+      "step_seconds": null,
+      "summary": null,
+      "logs": []
+    },
+    {
+      "ok": false,
+      "problems": [
+        {
+          "severity": "error",
+          "message": "ZeroDivisionError: division by zero",
+          "line": 9,
+          "phase": "step",
+          "source_line": "sim.x = 1 / 0",
+          "traceback": "  File \"sim.py\", line 9, in step\n    sim.x = 1 / 0\n"
+        }
+      ],
+      "params": [
+        {
+          "name": "n",
+          "kind": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "settings": {
+        "steps": 200,
+        "dt": 1.0,
+        "record_every": null
+      },
+      "channels": {
+        "order": [],
+        "items": {}
+      }
+    },
+    {
+      "error": {
+        "code": "too-large",
+        "message": "code is 300000 bytes; at most 262144."
+      }
+    }
+  ]
+}

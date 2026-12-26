@@ -1,0 +1,21 @@
+# gitleaks (CI's security job): its default rules, less the findings checked and found not to be secrets. Add an
+# entry only after checking the finding, and match the line as narrowly as it allows.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Placeholders in tests and option names in messages"
+regexTarget = "line"
+regexes = [
+  # Option names in the callback options' error message (backend, before 0.3).
+  '''CallbackAuth:SharedSecret is required''',
+  '''CallbackAuth:AllowGeneratedSecret=true''',
+  # The signing secrets of a local Compose stack and of the backend's tests.
+  '''chaox-compose-signing-secret-0123456789''',
+  '''"App:SigningSecret", "test-signing-secret-0123456789abcdef"''',
+  # A setting's name in the cloudrunner's config tests.
+  '''"API_MAX_CONNS_PER_IP=0":\s+"API_MAX_CONNS_PER_IP"''',
+  # Made-up tokens in SPA tests.
+  '''chx_0123456789abcdefghijABCDEFGHIJklmnopqrstuv''',
+  '''eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9\.eyJwZXJtaXNzaW9ucyI6W119\.signature''',
+]

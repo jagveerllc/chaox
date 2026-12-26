@@ -1,0 +1,103 @@
+{
+  "valid_inputs": [
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "cities.csv",
+      "text": "name,lat,lon,population\nAmsterdam,52.37,4.90,921402\n"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "distances.npy",
+      "base64": "k05VTVBZAQB2AHsnZGVzY3InOiAnPGY4JywgJ2ZvcnRyYW5fb3JkZXInOiBGYWxzZSwgJ3NoYXBlJzogKDIsKSwgfSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAoAAAAAAADwPwAAAAAAAABA"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "A_1-b.TSV",
+      "text": ""
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "text": "a,b\n"
+    },
+    {
+      "name": "cities.csv",
+      "text": "a,b\n"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "data/cities.csv",
+      "text": "a,b\n"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "../cities.csv",
+      "text": "a,b\n"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": ".hidden",
+      "text": "a,b\n"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "cities.",
+      "text": "a,b\n"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "my cities.csv",
+      "text": "a,b\n"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "text": "a,b\n"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "cities.csv",
+      "text": "a,b\n",
+      "public": true
+    }
+  ],
+  "outputs": [
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "version": 2,
+      "file": {
+        "name": "cities.csv",
+        "size": 1834,
+        "sha256": "3f8c3c1b9b7e1e9e5f0d4b1c2a6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d",
+        "uploaded_at": "2026-11-06T09:00:00Z"
+      },
+      "data_files": [
+        {
+          "name": "cities.csv",
+          "size": 1834,
+          "sha256": "3f8c3c1b9b7e1e9e5f0d4b1c2a6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d",
+          "uploaded_at": "2026-11-06T09:00:00Z"
+        },
+        {
+          "name": "distances.npy",
+          "size": 80128,
+          "sha256": "0d5c8f2e6a1b4c7d9e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d",
+          "uploaded_at": "2026-11-06T09:05:00Z"
+        }
+      ]
+    },
+    {
+      "error": {
+        "code": "too-large",
+        "message": "The file is 6291456 bytes; at most 5242880 (5 MB)."
+      }
+    },
+    {
+      "error": {
+        "code": "invalid-input",
+        "message": "Give text or base64, not both."
+      }
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+[project]
+name = "chaox"
+dynamic = ["version"]
+description = "Simulations in plain Python: parameters, output channels, runs and recordings for the Chaox player"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Chaox contributors" }]
+keywords = ["chaox", "simulation", "agent-based-model", "complex-systems", "numpy"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+# The supported package set (C7, packages.json), for simulations that use it on this machine.
+packages = [
+    "scipy>=1.13",
+    "pandas>=2.2",
+    "networkx>=3.3",
+    "simpy>=4.1",
+    "mesa>=3.1; python_version >= '3.12'",
+]
+# `chaox mcp`, the local MCP server for agents. Its runs use the supported packages, as Chaox's own do.
+mcp = ["mcp>=2.3,<3", "jsonschema>=4.20", "chaox[packages]"]
+
+[project.scripts]
+chaox = "chaox.cli:main"
+
+# No [project.urls], and no links to the repository in README.md (the package index shows both), until the
+# repository can be opened by the package's users.
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/chaox/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chaox"]
+
+# The supported package set (C7) and the examples (for `chaox mcp`'s search_examples) ship inside the package.
+[tool.hatch.build.targets.wheel.force-include]
+"packages.json" = "chaox/packages.json"
+"examples" = "chaox/examples"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/examples",
+    "/scripts/parity.py",
+    "/scripts/overhead.py",
+    "/packages.json",
+    "/README.md",
+    "/LICENSE",
+]
+
+# The tests run every example, so they need the whole supported package set. On Python 3.12+ these are the
+# exact versions in packages.json (what Pyodide and the server image ship); scipy 1.18 and Mesa 3.5 need
+# Python 3.12, so 3.11 gets an older scipy and no Mesa (the Mesa example is skipped there).
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.14",
+    "numpy==2.4.6",
+    "scipy==1.18.0; python_version >= '3.12'",
+    "scipy>=1.13; python_version < '3.12'",
+    "pandas==3.0.2",
+    "networkx==3.6.1",
+    "simpy==4.1.2",
+    "mesa==3.5.4; python_version >= '3.12'",
+    "mcp>=2.3,<3",
+    "jsonschema>=4.20",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = [
+    "B904",    # raise ... from None is used deliberately to hide internal frames
+    "RUF001",  # ambiguous unicode in strings (the guide uses typographic characters)
+    "RUF002",
+    "RUF003",
+    "SIM108",  # ternaries aren't always clearer
+]
+
+[tool.ruff.format]
+exclude = ["*.md"]  # code blocks in the README and the guide are laid out by hand
+
+[tool.ruff.lint.per-file-ignores]
+"examples/*.py" = ["E402"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["chaox", "conftest"]

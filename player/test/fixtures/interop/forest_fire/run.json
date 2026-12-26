@@ -1,0 +1,82 @@
+{
+  "format": "chaox-run/1",
+  "chaox": "0.3.0.dev0",
+  "python": "3.14.10",
+  "platform": "darwin",
+  "packages": {
+    "numpy": "2.4.6",
+    "scipy": "1.18.0",
+    "pandas": "3.0.2",
+    "networkx": "3.6.1",
+    "simpy": "4.1.2",
+    "mesa": "3.5.2"
+  },
+  "filename": "forest_fire.py",
+  "code_sha256": "7ce68b5ff11b0960e7c74217bb147bbbdbbc28cae8f8c96a5470095a5b25b4a6",
+  "params": {
+    "size": 150,
+    "growth": 0.01,
+    "lightning": 1e-05,
+    "density": 0.5
+  },
+  "seed": 1,
+  "steps": 12,
+  "dt": 1.0,
+  "record_every": 1,
+  "status": "completed",
+  "steps_completed": 12,
+  "t": 12.0,
+  "started_at": "2026-11-02T04:21:32Z",
+  "duration_seconds": 0.13634,
+  "summary": {
+    "tree_density": 0.5559111111111111,
+    "lightning_strikes": 1
+  },
+  "error": null,
+  "channels": {
+    "order": [
+      "forest",
+      "trees",
+      "burning"
+    ],
+    "items": {
+      "forest": {
+        "kind": "grid"
+      },
+      "trees": {
+        "kind": "metric",
+        "group": "share of cells",
+        "unit": null
+      },
+      "burning": {
+        "kind": "metric",
+        "group": "share of cells",
+        "unit": null
+      }
+    }
+  },
+  "frames": {
+    "count": 13,
+    "chunks": [
+      {
+        "file": "frames/000000.cxf.gz",
+        "first_step": 0,
+        "last_step": 12,
+        "frames": 13
+      }
+    ]
+  },
+  "metrics": {
+    "file": "metrics.csv",
+    "rows": 26,
+    "names": [
+      "trees",
+      "burning"
+    ]
+  },
+  "logs": {
+    "file": "logs.jsonl",
+    "entries": 0,
+    "truncated": false
+  }
+}

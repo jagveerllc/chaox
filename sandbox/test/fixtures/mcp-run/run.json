@@ -1,0 +1,73 @@
+{
+  "format": "chaox-run/1",
+  "chaox": "0.3.0.dev0",
+  "python": "3.14.10",
+  "platform": "darwin",
+  "packages": {
+    "numpy": "2.4.6",
+    "scipy": "1.18.0",
+    "pandas": "3.0.2",
+    "networkx": "3.6.1",
+    "simpy": "4.1.2",
+    "mesa": "3.5.2"
+  },
+  "filename": "boids.py",
+  "code_sha256": "5a196fb51726240ae790b11f3411159698dc65a46c6096a14c137d264e6ffcb4",
+  "params": {
+    "n": 40,
+    "radius": 8.0,
+    "max_speed": 2.0
+  },
+  "seed": 3,
+  "steps": 30,
+  "dt": 0.1,
+  "record_every": 1,
+  "status": "completed",
+  "steps_completed": 30,
+  "t": 3.0,
+  "started_at": "2026-11-05T09:10:04Z",
+  "duration_seconds": 0.085002,
+  "summary": {
+    "mean speed": 0.7053105334173456
+  },
+  "error": null,
+  "channels": {
+    "order": [
+      "flock",
+      "mean speed"
+    ],
+    "items": {
+      "flock": {
+        "kind": "points"
+      },
+      "mean speed": {
+        "kind": "metric",
+        "group": null,
+        "unit": null
+      }
+    }
+  },
+  "frames": {
+    "count": 31,
+    "chunks": [
+      {
+        "file": "frames/000000.cxf.gz",
+        "first_step": 0,
+        "last_step": 30,
+        "frames": 31
+      }
+    ]
+  },
+  "metrics": {
+    "file": "metrics.csv",
+    "rows": 30,
+    "names": [
+      "mean speed"
+    ]
+  },
+  "logs": {
+    "file": "logs.jsonl",
+    "entries": 1,
+    "truncated": false
+  }
+}

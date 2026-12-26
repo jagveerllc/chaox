@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chaox player</title>
+    <link rel="stylesheet" href="%PAGE_CSS%" />
+    <script src="%PAGE_JS%" defer></script>
+  </head>
+  <body>
+    <!-- Named: the app that frames this page has a main landmark of its own. -->
+    <main id="player" aria-label="Simulation player">
+      <h1 class="visually-hidden">Simulation player</h1>
+    </main>
+    <!-- Removed by the page script once it runs; shown when the script can't load. -->
+    <p id="boot-error" class="boot-error">
+      The Chaox player could not start. Its Content-Security-Policy names the host the browser used: open
+      Chaox at a host name or IPv4 address (not an IPv6 literal or a name with "_"), and behind a reverse
+      proxy, preserve the original Host header and port.
+    </p>
+  </body>
+</html>

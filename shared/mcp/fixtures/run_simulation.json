@@ -1,0 +1,529 @@
+{
+  "valid_inputs": [
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n"
+    },
+    {
+      "simulation_id": "random-walk-7c2e",
+      "version": 2,
+      "params": {
+        "n": 50
+      },
+      "steps": 100,
+      "dt": 0.5,
+      "seed": 1,
+      "kind": "batch",
+      "wait_seconds": 0,
+      "workspace": "my-team",
+      "changes": [
+        {
+          "step": 120,
+          "params": {
+            "rate": 0.05,
+            "masks": true
+          }
+        }
+      ]
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "simulation_id": "random-walk-7c2e",
+      "wait_seconds": 25
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "steps": 0
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "kind": "slow"
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "seed": -1
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "dt": 0
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "record_every": 2
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "wait_seconds": 26
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "steps": 1000001
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "changes": [
+        {
+          "step": 0,
+          "params": {
+            "rate": 0.05
+          }
+        }
+      ]
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "changes": [
+        {
+          "step": 5
+        }
+      ]
+    },
+    {
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "changes": [
+        {
+          "step": 5,
+          "params": {
+            "rate": [
+              1
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "run_id": "20261105-084630-sim",
+      "status": "completed",
+      "kind": "quick",
+      "simulation_id": null,
+      "steps": 50,
+      "steps_completed": 50,
+      "t": 50.0,
+      "seed": 1,
+      "params": {
+        "n": 10
+      },
+      "duration_seconds": 0.41,
+      "summary": {
+        "x": 1.2
+      },
+      "error": null,
+      "metrics": {
+        "x": {
+          "last": 1.2,
+          "min": -2.1,
+          "max": 3.4,
+          "mean": 0.6,
+          "points": [
+            [
+              0,
+              0.1
+            ],
+            [
+              25,
+              null
+            ],
+            [
+              50,
+              1.2
+            ]
+          ]
+        }
+      },
+      "channels": {
+        "order": [
+          "x"
+        ],
+        "items": {
+          "x": {
+            "kind": "metric",
+            "group": null,
+            "unit": null
+          }
+        }
+      },
+      "logs_tail": [
+        {
+          "step": 3,
+          "t": 3.0,
+          "level": "info",
+          "message": "hello"
+        }
+      ],
+      "url": null,
+      "recording": {
+        "inline": {
+          "run.json": "e30=",
+          "metrics.csv": "c3RlcCx0LG5hbWUsdmFsdWUK"
+        }
+      },
+      "params_schema": [
+        {
+          "name": "n",
+          "kind": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "path": "/home/me/project/.chaox/runs/20261105-084630-sim",
+      "changes": [
+        {
+          "step": 120,
+          "params": {
+            "rate": 0.05,
+            "masks": true
+          }
+        }
+      ]
+    },
+    {
+      "run_id": "20261105-084630-sim",
+      "status": "running",
+      "kind": "quick",
+      "simulation_id": null,
+      "steps": 50,
+      "steps_completed": 12,
+      "t": 12.0,
+      "seed": 1,
+      "params": {
+        "n": 10
+      },
+      "duration_seconds": null,
+      "summary": null,
+      "error": null,
+      "metrics": {
+        "x": {
+          "last": 1.2,
+          "min": -2.1,
+          "max": 3.4,
+          "mean": 0.6,
+          "points": [
+            [
+              0,
+              0.1
+            ],
+            [
+              25,
+              null
+            ],
+            [
+              50,
+              1.2
+            ]
+          ]
+        }
+      },
+      "channels": {
+        "order": [
+          "x"
+        ],
+        "items": {
+          "x": {
+            "kind": "metric",
+            "group": null,
+            "unit": null
+          }
+        }
+      },
+      "logs_tail": [
+        {
+          "step": 3,
+          "t": 3.0,
+          "level": "info",
+          "message": "hello"
+        }
+      ],
+      "url": null,
+      "recording": null,
+      "params_schema": null,
+      "path": "/home/me/project/.chaox/runs/20261105-084630-sim"
+    },
+    {
+      "run_id": "20261105-084630-sim",
+      "status": "queued",
+      "kind": "quick",
+      "simulation_id": null,
+      "steps": 50,
+      "steps_completed": 0,
+      "t": null,
+      "seed": null,
+      "params": {
+        "n": 10
+      },
+      "duration_seconds": null,
+      "summary": null,
+      "error": null,
+      "metrics": {},
+      "channels": {
+        "order": [],
+        "items": {}
+      },
+      "logs_tail": [],
+      "url": "https://chaox.example/runs/r1",
+      "recording": null,
+      "params_schema": [
+        {
+          "name": "n",
+          "kind": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "path": "/home/me/project/.chaox/runs/20261105-084630-sim"
+    },
+    {
+      "run_id": "20261105-084630-sim",
+      "status": "failed",
+      "kind": "quick",
+      "simulation_id": null,
+      "steps": 50,
+      "steps_completed": 4,
+      "t": 4.0,
+      "seed": 1,
+      "params": {
+        "n": 10
+      },
+      "duration_seconds": 0.41,
+      "summary": null,
+      "error": {
+        "phase": "step",
+        "message": "ZeroDivisionError: division by zero",
+        "line": 9,
+        "step": 4,
+        "source_line": "sim.x = 1 / 0",
+        "traceback": "..."
+      },
+      "metrics": {
+        "x": {
+          "last": 1.2,
+          "min": -2.1,
+          "max": 3.4,
+          "mean": 0.6,
+          "points": [
+            [
+              0,
+              0.1
+            ],
+            [
+              25,
+              null
+            ],
+            [
+              50,
+              1.2
+            ]
+          ]
+        }
+      },
+      "channels": {
+        "order": [
+          "x"
+        ],
+        "items": {
+          "x": {
+            "kind": "metric",
+            "group": null,
+            "unit": null
+          }
+        }
+      },
+      "logs_tail": [
+        {
+          "step": 3,
+          "t": 3.0,
+          "level": "info",
+          "message": "hello"
+        }
+      ],
+      "url": null,
+      "recording": {
+        "files": {
+          "run.json": "https://chaox.example/api/runs/r1/files/run.json?exp=1&sig=x"
+        }
+      },
+      "params_schema": [
+        {
+          "name": "n",
+          "kind": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "path": "/home/me/project/.chaox/runs/20261105-084630-sim"
+    },
+    {
+      "run_id": "20261105-084630-sim",
+      "status": "error",
+      "kind": "quick",
+      "simulation_id": null,
+      "steps": 50,
+      "steps_completed": 50,
+      "t": 50.0,
+      "seed": 1,
+      "params": {
+        "n": 10
+      },
+      "duration_seconds": 0.41,
+      "summary": {
+        "x": 1.2
+      },
+      "error": {
+        "message": "The run was stopped after 90 s."
+      },
+      "metrics": {
+        "x": {
+          "last": 1.2,
+          "min": -2.1,
+          "max": 3.4,
+          "mean": 0.6,
+          "points": [
+            [
+              0,
+              0.1
+            ],
+            [
+              25,
+              null
+            ],
+            [
+              50,
+              1.2
+            ]
+          ]
+        }
+      },
+      "channels": {
+        "order": [
+          "x"
+        ],
+        "items": {
+          "x": {
+            "kind": "metric",
+            "group": null,
+            "unit": null
+          }
+        }
+      },
+      "logs_tail": [
+        {
+          "step": 3,
+          "t": 3.0,
+          "level": "info",
+          "message": "hello"
+        }
+      ],
+      "url": null,
+      "recording": null,
+      "params_schema": [
+        {
+          "name": "n",
+          "kind": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "path": "/home/me/project/.chaox/runs/20261105-084630-sim"
+    },
+    {
+      "error": {
+        "code": "invalid-input",
+        "message": "Give code, simulation_id or both.",
+        "detail": {
+          "fields": [
+            "code",
+            "simulation_id"
+          ]
+        }
+      }
+    },
+    {
+      "error": {
+        "code": "usage-limit",
+        "message": "This workspace has used its server run time for the month.",
+        "links": {
+          "upgrade": "https://chaox.example/plans",
+          "usage": "https://chaox.example/usage"
+        }
+      }
+    },
+    {
+      "run_id": "r-browser",
+      "status": "completed",
+      "kind": "browser",
+      "simulation_id": null,
+      "steps": 50,
+      "steps_completed": 50,
+      "t": 50.0,
+      "seed": 1,
+      "params": {
+        "n": 10
+      },
+      "duration_seconds": 0.41,
+      "summary": {
+        "x": 1.2
+      },
+      "error": null,
+      "metrics": {
+        "x": {
+          "last": 1.2,
+          "min": -2.1,
+          "max": 3.4,
+          "mean": 0.6,
+          "points": [
+            [
+              0,
+              0.1
+            ],
+            [
+              25,
+              null
+            ],
+            [
+              50,
+              1.2
+            ]
+          ]
+        }
+      },
+      "channels": {
+        "order": [
+          "x"
+        ],
+        "items": {
+          "x": {
+            "kind": "metric",
+            "group": null,
+            "unit": null
+          }
+        }
+      },
+      "logs_tail": [
+        {
+          "step": 3,
+          "t": 3.0,
+          "level": "info",
+          "message": "hello"
+        }
+      ],
+      "url": null,
+      "recording": null,
+      "params_schema": [
+        {
+          "name": "n",
+          "kind": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "path": "/home/me/project/.chaox/runs/20261105-084630-sim"
+    }
+  ]
+}

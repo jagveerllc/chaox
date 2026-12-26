@@ -1,0 +1,44 @@
+# Build context for every image in docker/ (built from the repository root).
+# Everything is excluded except the sources the images need.
+*
+!backend/
+!cloudrunner/
+!docker/nginx/
+!docker/runtime/
+!player/
+!runtime/
+!sandbox/
+!shared/
+!spa/chaox/
+
+# Build output, dependencies, tests and local state inside the included folders.
+**/bin/
+**/obj/
+**/TestResults/
+**/*.Tests/
+**/*.IntegrationTests/
+**/node_modules/
+**/dist/
+**/.angular/
+**/coverage/
+**/playwright-report/
+**/test-results/
+sandbox/vendor/
+sandbox/test/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.ruff_cache/
+runtime/tests/
+cloudrunner/worker/tests/
+**/.vscode/
+**/.idea/
+**/*.user
+**/*.swp
+**/.DS_Store
+**/.env
+**/.env.*
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/config/appsettings.extra.json

@@ -1,0 +1,7 @@
+# The images this repository publishes: name, Dockerfile, context and, when it isn't the last, the stage.
+chaox-backend docker/backend.Dockerfile .
+chaox-frontend docker/frontend.Dockerfile .
+chaox-objstore docker/objstore.Dockerfile .
+chaox-cloudrunner docker/cloudrunner.Dockerfile . cloudrunner
+chaox-runtime docker/runtime.Dockerfile . runtime
+chaox-cloudrunner-standalone docker/runtime.Dockerfile . cloudrunner-standalone

@@ -1,0 +1,112 @@
+{
+  "valid_inputs": [
+    {
+      "simulation_id": "random-walk-7c2e"
+    },
+    {
+      "simulation_id": "random-walk-7c2e",
+      "version": 2
+    }
+  ],
+  "invalid_inputs": [
+    {},
+    {
+      "simulation_id": "x",
+      "version": 0
+    },
+    {
+      "simulation_id": "random-walk-7c2e",
+      "notes": "x"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "random-walk-7c2e",
+      "name": "Random walk",
+      "description": "One walker.",
+      "readme": null,
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "version": 2,
+      "versions": [
+        {
+          "version": 1,
+          "locked": true,
+          "created_at": "2026-11-05T08:00:00Z"
+        },
+        {
+          "version": 2,
+          "locked": false,
+          "created_at": "2026-11-05T09:00:00Z"
+        }
+      ],
+      "params_schema": [
+        {
+          "name": "n",
+          "kind": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "data_files": [],
+      "public": false,
+      "workspace": null,
+      "url": null
+    },
+    {
+      "id": "random-walk-7c2e",
+      "name": "Random walk",
+      "description": "One walker.",
+      "readme": null,
+      "code": "import chaox as cx\n\nparams = cx.params(n=cx.integer(10, min=1, max=100))\n\ndef setup(sim):\n    sim.x = 0.0\n\ndef step(sim, dt):\n    sim.x += sim.rng.normal()\n    cx.metric(\"x\", sim.x)\n",
+      "version": 2,
+      "versions": [
+        {
+          "version": 1,
+          "locked": true,
+          "created_at": "2026-11-05T08:00:00Z",
+          "notes": "Walkers start at the origin; n now defaults to 10."
+        },
+        {
+          "version": 2,
+          "locked": false,
+          "created_at": "2026-11-05T09:00:00Z",
+          "notes": null
+        }
+      ],
+      "params_schema": [
+        {
+          "name": "n",
+          "kind": "integer",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "data_files": [
+        {
+          "name": "cities.csv",
+          "size": 1834,
+          "sha256": "3f8c3c1b9b7e1e9e5f0d4b1c2a6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d",
+          "uploaded_at": "2026-11-06T09:00:00Z",
+          "preview": "name,lat,lon,population\nAmsterdam,52.37,4.90,921402\nRotterdam,51.92,4.48,664311\n"
+        },
+        {
+          "name": "distances.npy",
+          "size": 80128,
+          "sha256": "0d5c8f2e6a1b4c7d9e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d",
+          "uploaded_at": "2026-11-06T09:05:00Z"
+        }
+      ],
+      "public": false,
+      "workspace": null,
+      "url": null
+    },
+    {
+      "error": {
+        "code": "not-found",
+        "message": "No simulation with id x."
+      }
+    }
+  ]
+}

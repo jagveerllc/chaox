@@ -1,0 +1,43 @@
+{
+  "valid_inputs": [
+    {},
+    {
+      "topic": "overview"
+    },
+    {
+      "topic": "channels"
+    },
+    {
+      "topic": "data"
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "topic": "everything"
+    },
+    {
+      "topic": 3
+    },
+    {
+      "page": 1
+    }
+  ],
+  "outputs": [
+    {
+      "topic": "channels",
+      "text": "## Channels\n\nCall channels from setup or step...",
+      "chaox": "0.3.0"
+    },
+    {
+      "topic": "data",
+      "text": "## Data files\n\nA simulation can read data files...",
+      "chaox": "0.3.0"
+    },
+    {
+      "error": {
+        "code": "unavailable",
+        "message": "The guide could not be read."
+      }
+    }
+  ]
+}

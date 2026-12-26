@@ -1,0 +1,39 @@
+{{- /*
+The run Job namespace, when it isn't the release namespace and
+jobNamespaces.create is set, and an optional ResourceQuota for it.
+*/}}
+{{- $jn := .Values.jobNamespaces }}
+{{- if .Values.cloudrunner.enabled }}
+{{- $namespace := include "chaox.runNamespace" . }}
+{{- if ne $namespace .Release.Namespace }}
+{{- if $jn.create }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $namespace }}
+  labels:
+    {{- include "chaox.labels" . | nindent 4 }}
+    {{- with $jn.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- with $jn.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}
+{{- with $jn.resourceQuota.runs }}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: {{ include "chaox.componentName" (list $ "run-jobs") }}
+  namespace: {{ $namespace }}
+  labels:
+    {{- include "chaox.labels" $ | nindent 4 }}
+spec:
+  hard:
+    {{- toYaml . | nindent 4 }}
+{{- end }}
+{{- end }}
+{{- end }}

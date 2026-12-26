@@ -1,0 +1,46 @@
+{
+  "valid_inputs": [
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "cities.csv"
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "simulation_id": "gravity-model-7c2e"
+    },
+    {
+      "name": "cities.csv"
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "name": "cities.csv",
+      "version": 1
+    }
+  ],
+  "outputs": [
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "version": 2,
+      "data_files": [
+        {
+          "name": "distances.npy",
+          "size": 80128,
+          "sha256": "0d5c8f2e6a1b4c7d9e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d",
+          "uploaded_at": "2026-11-06T09:05:00Z"
+        }
+      ]
+    },
+    {
+      "simulation_id": "gravity-model-7c2e",
+      "version": 1,
+      "data_files": []
+    },
+    {
+      "error": {
+        "code": "not-found",
+        "message": "Simulation gravity-model-7c2e has no data file 'cities.csv'."
+      }
+    }
+  ]
+}

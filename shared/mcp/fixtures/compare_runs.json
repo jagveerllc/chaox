@@ -1,0 +1,61 @@
+{
+  "valid_inputs": [
+    {"run_ids": ["20261105-084630-sim", "20261105-084702-sim"]},
+    {"run_ids": ["r1", "r2", "r3"], "metrics": ["infected"], "points": 0}
+  ],
+  "invalid_inputs": [
+    {},
+    {"run_ids": ["r1"]},
+    {"run_ids": ["r1", "r2", "r3", "r4", "r5", "r6", "r7"]},
+    {"run_ids": ["r1", ""]},
+    {"run_ids": ["r1", "r2"], "points": 101},
+    {"run_ids": ["r1", "r2"], "metrics": []},
+    {"run_ids": ["r1", "r2"], "extra": true}
+  ],
+  "outputs": [
+    {
+      "runs": [
+        {
+          "run_id": "r1", "name": "Baseline", "status": "completed", "kind": "quick", "simulation_id": null, "steps": 50,
+          "steps_completed": 50, "t": 50.0, "seed": 1, "params": {"n": 10, "rate": 0.2},
+          "changes": [{"step": 20, "params": {"rate": 0.1}}],
+          "duration_seconds": 0.41, "summary": {"x": 1.2}, "error": null, "url": null
+        },
+        {
+          "run_id": "r2", "status": "failed", "kind": "batch", "simulation_id": "8c1c8f0e-7d9e-4d6f-9a51-3f0f6f3c2a10",
+          "steps": 50, "steps_completed": 12, "t": 12.0, "seed": 2, "params": {"n": 10, "rate": 0.4},
+          "duration_seconds": 0.2, "summary": null,
+          "error": {"phase": "step", "message": "ZeroDivisionError: division by zero", "line": 14, "step": 12},
+          "url": "https://chaox.example.com/simulations/8c1c8f0e-7d9e-4d6f-9a51-3f0f6f3c2a10?run=r2"
+        }
+      ],
+      "params": {"rate": [0.2, 0.4]},
+      "same_params": {"n": 10},
+      "metrics": {
+        "x": {
+          "last": [1.2, 0.5],
+          "min": [-2.1, 0.0],
+          "max": [3.4, 0.9],
+          "mean": [0.6, 0.4],
+          "points": [[[0, 0.1], [25, null], [50, 1.2]], [[0, 0.0], [12, 0.5]]]
+        },
+        "y": {"last": [null, 3.0], "min": [null, 1.0], "max": [null, 3.0], "mean": [null, 2.0], "points": [null, []]}
+      },
+      "metrics_total": 2
+    },
+    {
+      "runs": [
+        {"run_id": "a", "status": "running", "kind": "quick", "simulation_id": null, "steps": null, "steps_completed": 3,
+         "t": null, "seed": null, "params": {}, "duration_seconds": null, "summary": null, "error": null, "url": null},
+        {"run_id": "b", "status": "queued", "kind": "quick", "simulation_id": null, "steps": null, "steps_completed": 0,
+         "t": null, "seed": null, "params": {}, "duration_seconds": null, "summary": null, "error": null, "url": null}
+      ],
+      "params": {},
+      "same_params": {},
+      "metrics": {},
+      "metrics_total": 0
+    },
+    {"error": {"code": "not-found", "message": "No run with id r9."}},
+    {"error": {"code": "invalid-input", "message": "run_ids lists r1 twice; give each run once."}}
+  ]
+}

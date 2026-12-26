@@ -1,0 +1,247 @@
+# Chaox with docker compose.
+#
+#   cp .env.example .env               # then fill in the addresses of your Accounts installation
+#   docker compose up --build --wait   # http://localhost:8080
+#
+# Runs PostgreSQL, MinIO (object storage) with a bucket-init job, the API, the
+# cloudrunner (checks and server runs of Python simulations, each in a
+# subprocess of its container: the process executor) and the web frontend.
+# People sign in through Accounts, which also has their workspaces, plans and
+# usage, so the backend needs a running one (docs/self-hosting.md).
+#
+# The process executor is not a sandbox: simulations run inside the
+# cloudrunner container as its user, share it with each other, and reach what
+# it reaches (the API, MinIO with its root keys if you keep the defaults).
+# Use this stack for yourself or a trusted team; see docs/self-hosting.md for
+# multi-user installs.
+#
+# For local development, start only the dependencies:
+#   docker compose up -d --wait postgres minio minio-init
+
+name: chaox
+
+# Object storage settings for the cloudrunner and the bucket init (STORAGE_*
+# and S3_*, docs/configuration.md). MinIO's root credentials double as the S3
+# keys. Simulations never get them: the cloudrunner uploads their recordings.
+x-storage-environment: &storage-environment
+  STORAGE_PROVIDER: s3
+  STORAGE_BUCKET: chaox
+  S3_ENDPOINT: http://minio:9000
+  S3_REGION: us-east-1
+  S3_ACCESS_KEY_ID: minioadmin
+  S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+  S3_FORCE_PATH_STYLE: "true"
+
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    restart: unless-stopped
+    # Only the backend joins this network: simulations in the cloudrunner
+    # can't reach the database at all.
+    networks: [database]
+    environment:
+      POSTGRES_DB: chaox
+      POSTGRES_USER: chaox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chaox}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      # For `dotnet run` during development, so on this computer only.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "chaox", "-d", "chaox"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # S3-compatible object storage for run recordings.
+  minio:
+    image: cgr.dev/chainguard/minio:latest@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    volumes:
+      - minio-data:/data
+    ports:
+      # The S3 API and the console, for development, so on this computer only.
+      - "127.0.0.1:${MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    healthcheck:
+      # The image has bash but no HTTP client.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /minio/health/live HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          read -r status <&3 && [[ $$status == *' 200 '* ]]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  # Creates the bucket (idempotent) and exits.
+  minio-init:
+    image: chaox-objstore:local
+    build:
+      context: .
+      dockerfile: docker/objstore.Dockerfile
+    pull_policy: build
+    command: ["mb", "s3://chaox"]
+    environment:
+      <<: *storage-environment
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+
+  # Checks and server runs of Python simulations, each a subprocess of this
+  # container (EXECUTOR=process) that talks only to the cloudrunner (a
+  # one-time token per run). Not a sandbox: the container is locked down
+  # (read-only image, no capabilities), but simulations run as its user.
+  cloudrunner:
+    image: chaox-cloudrunner-standalone:local
+    build:
+      context: .
+      dockerfile: docker/runtime.Dockerfile
+      target: cloudrunner-standalone
+    pull_policy: build
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      # Run workspaces (recordings before upload) and the simulations' temp files.
+      - /tmp:size=2g,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      <<: *storage-environment
+      EXECUTOR: process
+      PROCESS_MAX_CONCURRENCY: "2"
+      MAX_CONCURRENT_CHECKS: "2"
+      RUN_MAX_OUTPUT_MB: "512"
+      # With the /api suffix: relative callback URLs are appended to it.
+      CALLBACK_BASE_URL: http://backend:8080/api
+      CALLBACK_SECRET: ${CALLBACK_SECRET:-chaox-compose-callback-secret}
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - /opt/chaox/bin/python
+        - -I
+        - -c
+        - >-
+          import urllib.request, sys;
+          sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health/ready', timeout=3).status == 200 else 1)
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+      start_interval: 2s
+
+  # The API. Applies database migrations on startup. Every setting is in docs/configuration.md and
+  # docs/shared-settings.md: add the ones you need in a compose.override.yaml, which Compose reads by itself.
+  backend:
+    image: chaox-backend:local
+    networks: [default, database]
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    pull_policy: build
+    restart: unless-stopped
+    # Lets AI_BASE_URL point at a model server on the host (for example Ollama)
+    # on Linux too; Docker Desktop provides this name already.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      App__PublicUrl: ${APP_PUBLIC_URL:-http://localhost:${HTTP_PORT:-8080}}
+      App__PlayerOrigin: ${PLAYER_ORIGIN:-}
+      Database__Host: postgres
+      Database__Port: "5432"
+      Database__Name: chaox
+      Database__Username: chaox
+      Database__Password: ${POSTGRES_PASSWORD:-chaox}
+      Database__SslMode: Disable
+      Database__Migrate: startup
+      Accounts__Url: ${ACCOUNTS_URL:-}
+      Accounts__ApiUrl: ${ACCOUNTS_API_URL:-}
+      Accounts__Issuer: ${ACCOUNTS_ISSUER:-}
+      Accounts__MetadataAddress: ${ACCOUNTS_METADATA_ADDRESS:-}
+      Accounts__ClientSecret: ${ACCOUNTS_CLIENT_SECRET:-}
+      Ai__Provider: ${AI_PROVIDER:-none}
+      Ai__Model: ${AI_MODEL:-gemini-3.5-flash-lite}
+      Ai__BaseUrl: ${AI_BASE_URL:-}
+      Ai__ApiKey: ${AI_API_KEY:-}
+      Storage__Provider: s3
+      Storage__Bucket: chaox
+      # The API reaches MinIO on the compose network; browsers never do.
+      Storage__S3__Endpoint: http://minio:9000
+      Storage__S3__AccessKey: minioadmin
+      Storage__S3__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      # Signs links that work without signing in.
+      App__SigningSecret: ${APP_SIGNING_SECRET:-chaox-compose-signing-secret-0123456789}
+      # Signs the API's requests to the cloudrunner and verifies its callbacks.
+      CallbackAuth__SharedSecret: ${CALLBACK_SECRET:-chaox-compose-callback-secret}
+      # Server runs are on; set CLOUDRUNNER_URL= (empty) in .env to turn them off.
+      CloudRunner__BaseUrl: ${CLOUDRUNNER_URL-http://cloudrunner:8080}
+      # The backend publishes no ports, so only containers on the compose network
+      # (the frontend's nginx, the cloudrunner) reach it; trust their
+      # X-Forwarded-* headers. nginx appends the client to X-Forwarded-For, and
+      # one hop is read.
+      ForwardedHeaders__KnownNetworks__0: 172.16.0.0/12
+      ForwardedHeaders__KnownNetworks__1: 192.168.0.0/16
+      ForwardedHeaders__KnownNetworks__2: 10.0.0.0/8
+      ForwardedHeaders__ForwardLimit: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "dotnet", "Chaox.Api.dll", "--healthcheck", "ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
+      start_interval: 2s
+
+  # Web app. Proxies /api/ and /health/ to the backend.
+  frontend:
+    image: chaox-frontend:local
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      secrets: [npmrc]
+    pull_policy: build
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: http://backend:8080
+      # The browser signs in at the issuer and asks the account center for alerts.
+      CSP_CONNECT_SRC: ${ACCOUNTS_ISSUER:-}/
+      # The player page's own origin (docs/self-hosting.md); empty serves it at /player/ here.
+      PLAYER_ORIGIN: ${PLAYER_ORIGIN:-}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_started
+
+networks:
+  default:
+  database:
+
+volumes:
+  postgres-data:
+  minio-data:
+
+# The frontend build's login for the private registry of the shared packages: run
+# python3 -I cloudbuild/packages.py, then build with NPMRC=$HOME/.npmrc.
+secrets:
+  npmrc:
+    file: ${NPMRC:-/dev/null}

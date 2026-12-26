@@ -1,0 +1,18 @@
+{{- if .Values.cloudrunner.enabled }}
+# A run has one try, so nothing may move it: draining or removing a node waits until its runs have ended (GKE waits
+# an hour, the longest a run may take). Kubernetes takes only a number of pods here, because Jobs own them.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "chaox.componentName" (list . "run-jobs") }}
+  namespace: {{ include "chaox.runNamespace" . }}
+  labels:
+    {{- include "chaox.labels" . | nindent 4 }}
+spec:
+  minAvailable: 1000000
+  # Labels the cloudrunner sets on every run and check pod.
+  selector:
+    matchLabels:
+      app: chaox-cloudrunner
+      component: run-job
+{{- end }}

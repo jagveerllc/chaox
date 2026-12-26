@@ -1,0 +1,696 @@
+# Default values for the Chaox chart.
+#
+# Application settings under `config` and `secrets` map to the configuration
+# keys documented in docs/configuration.md. Production guidance (executors,
+# sandboxing, storage, RBAC, network policies) is in docs/self-hosting.md.
+#
+# Components: backend (API), frontend (SPA and player), cloudrunner (checks
+# and server runs of Python simulations, each a Kubernetes Job from the
+# runtime image; optional), plus a bundled PostgreSQL and MinIO for
+# evaluation.
+
+global:
+  # Required: the registry host and path of every Chaox image, including the
+  # runtime image of run Jobs, such as registry.example.com/chaox. There is no
+  # default (docs/self-hosting.md, "Images").
+  imageRegistry: ""
+  # Pull secrets for the Chaox images, e.g. [{name: registry-pull}]. Run Jobs
+  # use them too, so they must also exist in the run Job namespace.
+  imagePullSecrets: []
+
+image:
+  # Images are {global.imageRegistry}/{repositoryPrefix}/chaox-<component>,
+  # or {global.imageRegistry}/chaox-<component> without a prefix.
+  repositoryPrefix: ""
+  # Image tag for every Chaox image. Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+# Used for the fully qualified service addresses (backend callbacks, the
+# frontend's /api proxy).
+clusterDomain: cluster.local
+# Labels added to every resource.
+commonLabels: {}
+
+serviceAccount:
+  # Create a ServiceAccount for the API and the migration Job.
+  create: true
+  # Name to use. Defaults to the release's full name when create is true.
+  name: ""
+  # Annotations, e.g. for cloud workload identity (GCS, Vertex AI).
+  annotations: {}
+
+# Pod and container security contexts for every Chaox pod (restricted Pod
+# Security Standard). Run Job pods get the same settings (and more: a
+# read-only image, no service-account token) from the cloudrunner.
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop:
+      - ALL
+
+# -----------------------------------------------------------------------------
+# Application configuration
+# -----------------------------------------------------------------------------
+
+config:
+  # --- What every app has (docs/shared-settings.md) ---
+
+  # Where people open the app: https://chaox.example.com. Defaults to the first ingress host or HTTPRoute
+  # hostname, then http://localhost:8080 for port-forwarding.
+  publicUrl: ""
+  # Accounts signs people in and has their workspaces, plans and usage. All but metadataAddress are required.
+  accounts:
+    url: "" # the account center, as people open it: https://account.example.com
+    apiUrl: "" # its service API inside the cluster: http://accounts-api.accounts.svc.cluster.local:8080
+    issuer: "" # who signs people in: https://login.example.com/realms/example
+    metadataAddress: "" # only when pods can't read the issuer's own address
+  # id (a second deployment's name in Accounts), name, description, defaultLocale, supportedLocales, timeZone.
+  instance: {}
+  # logo, favicon, socialImage, accentColor, theme, allowUserTheme, fontFamily, tagline
+  branding: {}
+  # documentation, support, terms, privacy, source, about, contact, home, communityGuidelines
+  links: {}
+  # landingPage, order, hidden, customLinks, showWorkspaceSwitcher, showPoweredBy
+  navigation: {}
+  # Parts of the app to turn off: apiKeys, mcp, connectors, execution (server runs, checks and Chaox AI).
+  features: {}
+  forwardedHeaders:
+    # Addresses or ranges of the ingress controller or load balancer, e.g. [10.0.0.0/8]. Empty trusts the pod only.
+    # Google Cloud's external Application Load Balancer needs 35.191.0.0/16, 130.211.0.0/22 and its forwarding
+    # rule's address as a /32, with forwardLimit 2.
+    knownNetworks: []
+    forwardLimit: 1
+  # Requests a minute: address, agent, sensitive.
+  rateLimits: {}
+  commerce:
+    # Sells a part of the app on its own: the name of the resource in Accounts' marketplace.
+    resources:
+      assistant: "" # Chaox AI
+
+  # --- Chaox's own (docs/configuration.md) ---
+
+  # ASPNETCORE_ENVIRONMENT.
+  environment: Production
+  # App:PlayerOrigin: an origin of its own for the player page (/player/, where
+  # simulations run), e.g. https://player.chaox-usercontent.example, ideally on
+  # a registrable domain of its own. The frontend then serves only the player
+  # page on that host and refuses /player/ on the app's hosts, and the app
+  # frames it there. The Ingress/HTTPRoute route the host to the frontend; add
+  # it to ingress.tls (or the Gateway's listeners) yourself. Empty: the player
+  # page is <publicUrl>/player/.
+  playerOrigin: ""
+
+  # Chaox AI, which checks and runs its code with the cloudrunner, and cx.llm calls of server runs ask an AI model that can
+  # call tools.
+  ai:
+    # none (all of that is off) | gemini | vertex (as the pods' own Google identity) | openai (or any server that speaks its
+    # Chat Completions) | anthropic
+    provider: none
+    # model, thinkingLevel, baseUrl, projectId, location and models, the ones people may choose besides: docs/shared-settings.md
+    # What the assistant may do in one turn. Its checks and runs also count towards the 30 a minute that one person's
+    # assistants may start.
+    agent:
+      maxModelCalls: 12
+      maxRunSteps: 2000
+      timeBudgetSeconds: 300
+      maxToolCalls: 24
+      maxSweepRuns: 50
+    # cx.llm and cx.llm_batch in server runs. Run pods reach only the cloudrunner, which passes the calls to the API. A batch
+    # of 64 prompts runs maxConcurrency at a time, each for up to timeoutSeconds, and must answer within 270 seconds.
+    llm:
+      enabled: false
+      # Empty: config.ai.model.
+      model: ""
+      maxCallsPerRun: 2000
+      maxTokensPerRun: 500000
+      maxOutputTokensPerCall: 1024
+      maxConcurrency: 16
+      timeoutSeconds: 60
+      reserveTokens: 50000
+
+  # Object storage shared by the API and the cloudrunner: run recordings.
+  # Run Jobs never get storage credentials; the cloudrunner uploads for them.
+  storage:
+    # s3 (AWS S3, MinIO or any S3-compatible store) | gcs (Google Cloud
+    # Storage with workload identity). minio.enabled requires s3.
+    provider: s3
+    # Bucket name. Required. With minio.enabled the bucket is created.
+    bucket: chaox
+    s3:
+      # S3 API endpoint the pods use, e.g. https://s3.example.com. Empty means
+      # AWS S3 in `region`, or the bundled MinIO with minio.enabled.
+      endpoint: ""
+      region: us-east-1
+      # Path-style URLs (https://host/bucket/key), needed by MinIO and most
+      # S3-compatible stores.
+      forcePathStyle: true
+
+  # Free-form settings written to /app/config/appsettings.extra.json and
+  # loaded last by the API. Use it for settings that are awkward as
+  # environment variables, such as Logging.
+  extraAppSettings: {}
+
+# Secret values. Keys used from the Secret, and when they are required (a
+# required key that is missing leaves pods in CreateContainerConfigError):
+#   accounts-client-secret       the secret of the app's client in Accounts, chaox-service (always)
+#   database-password            database password (bundled PostgreSQL)
+#   signing-secret               App:SigningSecret, signs links to files (always)
+#   previous-signing-secret-0..2 the ones before it, while links made with them should work (optional)
+#   callback-shared-secret       HMAC key for cloudrunner requests and callbacks (always)
+#   s3-access-key, s3-secret-key S3 keys (bundled MinIO: always; external S3:
+#                                optional, both or neither)
+#   ai-api-key                   API key (ai.provider=gemini or anthropic; optional for openai)
+secrets:
+  # Use an existing Secret with the keys above. When empty, the chart creates
+  # a Secret from the values below.
+  existingSecret: ""
+  # Required without an existing Secret.
+  accountsClientSecret: ""
+  # Bundled PostgreSQL: generated on first install and kept on upgrades when
+  # empty. External database: required unless set another way.
+  databasePassword: ""
+  # Both are generated on first install and kept on upgrades when empty. The
+  # signing secret has 32 characters or more.
+  signingSecret: ""
+  callbackSharedSecret: ""
+  # Up to three signing secrets from before, while links made with them should work.
+  previousSigningSecrets: []
+  # Bundled MinIO: its root credentials, generated on first install and kept
+  # on upgrades when empty. External S3: static keys, or empty for the
+  # cloud's default credential chain.
+  s3AccessKey: ""
+  s3SecretKey: ""
+  aiApiKey: ""
+
+# -----------------------------------------------------------------------------
+# Database
+# -----------------------------------------------------------------------------
+
+database:
+  # How schema migrations run:
+  #   auto     startup with the bundled PostgreSQL, job otherwise
+  #   job      a pre-install/pre-upgrade hook Job (external database only)
+  #   startup  API pods migrate when they start
+  #   skip     you run migrations yourself
+  migrate: auto
+  migrationJob:
+    # The Job's ServiceAccount, which has none of serviceAccount.annotations: the Job needs the database alone.
+    serviceAccount:
+      # Defaults to <fullname>-migrate, which the chart creates, or to serviceAccount.name with serviceAccount.create=false.
+      name: ""
+    backoffLimit: 2
+    activeDeadlineSeconds: 900
+    annotations: {}
+    podAnnotations: {}
+    resources: {}
+    # e.g. a database proxy as a native sidecar (restartPolicy: Always).
+    initContainers: []
+    extraVolumes: []
+    extraVolumeMounts: []
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+
+# Bundled single-instance PostgreSQL, for evaluation and small installs. Use
+# an external, backed-up database for production (externalDatabase).
+postgresql:
+  enabled: true
+  image: docker.io/library/postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+  imagePullPolicy: IfNotPresent
+  database: chaox
+  username: chaox
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  persistence:
+    # Without persistence the data lives in an emptyDir and is lost when the
+    # pod is rescheduled.
+    enabled: true
+    size: 8Gi
+    # Empty uses the cluster's default StorageClass.
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+    # Use an existing PersistentVolumeClaim instead of creating one.
+    existingClaim: ""
+    annotations: {}
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Used when postgresql.enabled is false.
+externalDatabase:
+  host: ""
+  port: 5432
+  name: chaox
+  username: chaox
+  # Npgsql SSL mode: Disable | Allow | Prefer | Require | VerifyCA | VerifyFull
+  sslMode: Require
+  # Read the password from this Secret instead of `secrets`.
+  existingSecret: ""
+  passwordKey: database-password
+  # Most connections each backend pod opens (Database:MaxPoolSize). Empty
+  # keeps Npgsql's default of 100. Set it low for a small managed database:
+  # every API replica (and the migration Job) has its own pool.
+  maxPoolSize: null
+
+# -----------------------------------------------------------------------------
+# Object storage (bundled)
+# -----------------------------------------------------------------------------
+
+# Bundled single-instance MinIO, for evaluation and small installs. Requires
+# config.storage.provider=s3; the bucket config.storage.bucket is created by
+# an init container of each component that uses it. For production use a
+# managed store (S3, GCS) or a MinIO you operate, with minio.enabled=false.
+minio:
+  enabled: true
+  # minio/minio is no longer published; Chainguard's image is (only as latest, so pin its digest).
+  image: cgr.dev/chainguard/minio:latest@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
+  imagePullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  persistence:
+    enabled: true
+    size: 20Gi
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+    existingClaim: ""
+    annotations: {}
+  service:
+    port: 9000
+    annotations: {}
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  # The Job that waits for MinIO and makes the bucket.
+  bucketInit:
+    image:
+      # Defaults to {global.imageRegistry}/{image.repositoryPrefix}/chaox-objstore.
+      repository: ""
+      tag: ""
+      digest: "" # sha256:<64 lowercase hex characters> takes precedence over tags.
+
+# -----------------------------------------------------------------------------
+# Workloads
+# -----------------------------------------------------------------------------
+
+# HTTP API.
+backend:
+  image:
+    # Full repository override, e.g. registry.example.com/chaox-backend.
+    repository: ""
+    # Overrides image.tag for this component.
+    tag: ""
+    digest: "" # sha256:<64 lowercase hex characters> takes precedence over tags.
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  podAnnotations: {}
+  podLabels: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  priorityClassName: ""
+  # Shutdown: a stopping pod can keep serving for shutdownDelaySeconds (a preStop sleep, on Kubernetes 1.30
+  # and later) while the load balancer or ingress stops sending it requests, then get SIGTERM.
+  # terminationGracePeriodSeconds covers the wait and the shutdown after it (in-flight requests finish
+  # within 30 s). 0 turns the wait off.
+  shutdownDelaySeconds: 60
+  terminationGracePeriodSeconds: 90
+  # Empty: a new pod starts before an old one stops, one at a time, so the database needs room for one more pod's connections.
+  # { type: Recreate } stops every old pod first, a short outage: for an upgrade that skips a minor release
+  # (docs/self-hosting.md, "Upgrades and migrations").
+  strategy: {}
+  # A new pod counts as available only once it has been ready this long, so the load balancer is sending it
+  # requests before an old pod stops (a zone the Service had no pods in can take ~30 s to join).
+  minReadySeconds: 30
+  # Extra environment variables, e.g. Logging__LogLevel__Default. The
+  # migration Job gets them too.
+  extraEnv: []
+  extraEnvFrom: []
+  extraVolumes: []
+  extraVolumeMounts: []
+  # Sidecars, e.g. a database proxy.
+  extraContainers: []
+  initContainers: []
+  service:
+    type: ClusterIP
+    port: 8080
+    annotations: {}
+  startupProbe:
+    httpGet:
+      path: /health/live
+      port: http
+    periodSeconds: 5
+    timeoutSeconds: 3
+    # Allows up to 5 minutes for startup, including migrations.
+    failureThreshold: 60
+  livenessProbe:
+    httpGet:
+      path: /health/live
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readinessProbe:
+    httpGet:
+      path: /health/ready
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+# Web app (nginx serving the SPA).
+frontend:
+  image:
+    repository: ""
+    tag: ""
+    digest: "" # sha256:<64 lowercase hex characters> takes precedence over tags.
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+  # Backend URL nginx proxies /api/ and /health/ to. When empty, the chart
+  # points it at the backend Service if neither ingress nor httpRoute is
+  # enabled (so `kubectl port-forward` to the frontend works), and disables
+  # the proxy otherwise, because the Ingress/HTTPRoute routes /api.
+  apiUpstream: ""
+  # Extra Content-Security-Policy sources, added to that of sign-in
+  # (config.accounts.issuer), for the app's policy
+  # (docker/nginx/templates/default.conf.template); the player page at
+  # /player/ has its own sandboxing policy.
+  csp:
+    connectSrc: []
+    frameSrc: []
+    scriptSrc: []
+    # Sites that may frame the embed page (/embed/{id}, public simulations; it never writes): ["*"] any site, a
+    # list of sources (https://blog.example.com, https://*.example.org) only those, [] or ["'self'"] only the app.
+    # Every other page keeps frame-ancestors 'self'.
+    embedFrameAncestors: ["*"]
+  podAnnotations: {}
+  podLabels: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  priorityClassName: ""
+  # Shutdown: a stopping pod keeps serving for shutdownDelaySeconds (a preStop sleep, on Kubernetes 1.30
+  # and later) while the load balancer or ingress stops sending it requests, then gets SIGTERM; without
+  # the wait, a rolling update drops the requests that still reach it. terminationGracePeriodSeconds
+  # covers the wait and nginx finishing its requests. 0 turns the wait off.
+  shutdownDelaySeconds: 60
+  terminationGracePeriodSeconds: 70
+  # Rollouts: a new pod counts as available only once it has been ready this long, so the load balancer is
+  # sending it requests before an old pod stops (a zone the Service had no pods in can take ~30 s to join).
+  minReadySeconds: 30
+  extraEnv: []
+  extraVolumes: []
+  extraVolumeMounts: []
+  extraContainers: []
+  service:
+    type: ClusterIP
+    port: 8080
+    annotations: {}
+  livenessProbe:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  readinessProbe:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+# Server runs: checks and runs of Python simulations, one Kubernetes Job per
+# check or run from the runtime image (Python, the supported packages, chaox
+# and the run worker). Run pods execute untrusted code: they talk only to the
+# cloudrunner, with a one-time token per run, and get no storage credentials
+# and no service-account token. Disabled, the app hides server runs.
+cloudrunner:
+  enabled: true
+  # Opt in only with both API and cloudrunner enrolled in a sidecar mesh. See docs/self-hosting.md.
+  meshMtls: false
+  topologySpreadConstraints: []
+  image:
+    repository: ""
+    tag: ""
+    digest: "" # sha256:<64 lowercase hex characters> takes precedence over tags.
+  replicaCount: 1
+  serviceAccount:
+    create: true
+    # Defaults to <fullname>-cloudrunner.
+    name: ""
+    # e.g. workload identity for GCS (the cloudrunner writes recordings).
+    annotations: {}
+  # Port run pods reach the cloudrunner on (each reaches the replica that
+  # started it, by pod IP: no Service, no DNS). Requests carry the run's
+  # token; the API port (8080) only takes requests the backend signed.
+  workerPort: 8081
+  # How long a stopping cloudrunner pod keeps serving its running checks and
+  # runs (their workers talk to it alone) before Kubernetes kills it. Null:
+  # the batch time limit plus jobs.startAllowanceSeconds,
+  # jobs.tokenTtlSeconds and 30 s.
+  terminationGracePeriodSeconds: null
+  checks:
+    # How long POST /check waits for a check's result once its pod started
+    # (504 after). Before that it waits up to jobs.startAllowanceSeconds (at
+    # least this long) for the pod to start (503 after: no node for it yet).
+    # The chart sets the API's CloudRunner:CheckTimeoutSeconds to their sum
+    # plus 30 s.
+    timeoutSeconds: 20
+    # Checks at once per cloudrunner pod; more get 429.
+    maxConcurrent: 4
+  jobs:
+    # Namespace for run Jobs. Empty uses the release namespace. A separate
+    # namespace isolates user code from the app; see jobNamespaces.create.
+    namespace: ""
+    image:
+      # Defaults to {global.imageRegistry}/{image.repositoryPrefix}/chaox-runtime.
+      repository: ""
+      tag: ""
+      digest: "" # sha256:<64 lowercase hex characters> takes precedence over tags.
+    serviceAccount:
+      # Create the run Jobs' ServiceAccount in the Job namespace. Its token is
+      # never mounted, and run pods need no cloud identity: give it none.
+      create: true
+      # Defaults to <fullname>-run-job. With create=false: an existing
+      # ServiceAccount, or empty for the namespace's default.
+      name: ""
+    # Run pods execute untrusted Python. Install gVisor or name another sandboxed RuntimeClass.
+    runtimeClassName: gvisor
+    # For isolated, trusted development only. Also clear runtimeClassName to use the node's runtime.
+    allowUnsandboxed: false
+    # Limits per kind of task, for the cloudrunner and the API: a quick run
+    # gets quick, a batch run may ask for up to batch (an hour at most).
+    # Kubernetes requests half the memory and CPU and limits at the full
+    # amount; billing counts cpuMillicores.
+    limits:
+      # import + setup + one step.
+      check:
+        timeLimitSeconds: 10
+        memoryMb: 512
+        cpuMillicores: 1000
+      # The caller waits for a quick run.
+      quick:
+        timeLimitSeconds: 60
+        memoryMb: 1024
+        cpuMillicores: 1000
+      batch:
+        timeLimitSeconds: 3600
+        memoryMb: 8192
+        cpuMillicores: 4000
+    # The largest recording a run may keep, in MiB; its /workspace emptyDir
+    # is sized for it.
+    maxOutputMb: 1024
+    # The data files (C16) of one version: at most this many, of at most this
+    # many bytes together. A check or run gets all of them, so the /workspace
+    # emptyDir has room for them too.
+    maxDataFiles: 20
+    maxDataBytes: 104857600
+    # Size of the memory-backed /tmp in run pods, in MiB (counts toward the
+    # run's memory limit).
+    tmpSizeMb: 64
+    # Time a run pod may take to start on its node (the image pull) on top of
+    # its time limit before its deadline stops it. Waiting for a node, or for
+    # room in the quota, doesn't count: the API ends a run that waits for 30
+    # minutes. A check waits this long for its pod to start (at least
+    # checks.timeoutSeconds).
+    startAllowanceSeconds: 120
+    # How long after its deadline a run's token still accepts its uploads.
+    # Tokens are also revoked as soon as the run ends.
+    tokenTtlSeconds: 300
+    # Finished Jobs (and their status) are kept this long.
+    ttlSecondsAfterFinished: 86400
+  # Recording uploads pass through the cloudrunner (MAX_CONCURRENT_UPLOADS at
+  # once, each buffering up to a storage part), so give it room; its Go
+  # runtime collects garbage at 90% of the limit.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  podAnnotations: {}
+  podLabels: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  priorityClassName: ""
+  extraEnv: []
+  extraEnvFrom: []
+  extraVolumes: []
+  extraVolumeMounts: []
+  extraContainers: []
+  service:
+    type: ClusterIP
+    port: 8080
+    annotations: {}
+  livenessProbe:
+    httpGet:
+      path: /health/live
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readinessProbe:
+    httpGet:
+      path: /health/ready
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+# A Role that lets the cloudrunner manage Jobs in the run Job namespace
+# (batch/jobs: create, get, list, watch, delete; pods: get, list), bound to
+# its ServiceAccount.
+rbac:
+  create: true
+
+# A separate namespace for run Jobs (cloudrunner.jobs.namespace) that differs
+# from the release namespace.
+jobNamespaces:
+  # Create them with the release. Deleting the release then deletes them,
+  # with any Jobs left inside.
+  create: false
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+  annotations: {}
+  # Optional ResourceQuota (spec.hard) for a separate run Job namespace, e.g.
+  #   runs: {requests.cpu: "16", requests.memory: 64Gi, limits.memory: 128Gi, count/jobs.batch: "100"}
+  # It applies to everything in that namespace; the release namespace never
+  # gets one.
+  resourceQuota:
+    runs: {}
+
+# -----------------------------------------------------------------------------
+# Traffic
+# -----------------------------------------------------------------------------
+
+# Routes /api to the backend and everything else to the frontend. Health
+# endpoints aren't exposed: probes reach the pods directly.
+ingress:
+  enabled: false
+  className: ""
+  # For ingress-nginx, allow larger bodies and long-lived event streams:
+  #   nginx.ingress.kubernetes.io/proxy-body-size: 32m
+  #   nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+  #   nginx.ingress.kubernetes.io/proxy-buffering: "off"
+  annotations: {}
+  # Host names, e.g. [chaox.example.com]. Empty matches any host.
+  hosts: []
+  # e.g. [{secretName: chaox-tls, hosts: [chaox.example.com]}]
+  tls: []
+
+# Gateway API HTTPRoute with the same routing as the Ingress.
+httpRoute:
+  enabled: false
+  annotations: {}
+  # e.g. [{name: my-gateway, namespace: gateway-system}]
+  parentRefs: []
+  hostnames: []
+
+networkPolicy:
+  enabled: false
+  # Peers allowed to reach the API and frontend, e.g. the ingress controller
+  # namespace. Empty allows all sources.
+  ingressFrom: []
+  # Let the API reach the internet (AI providers, OIDC discovery).
+  # Cloud metadata (169.254.169.254, 169.254.169.252, fd00:ec2::254) is
+  # always excluded; see allowMetadataServer.
+  allowExternalEgress: true
+  # Let the API and cloudrunner reach the cloud metadata server
+  # (169.254.169.254:80, and GKE's 169.254.169.252:988), which workload
+  # identity needs for GCS and Vertex AI credentials. Required with
+  # config.storage.provider=gcs.
+  allowMetadataServer: false
+  # Where the API and cloudrunner reach object storage when it isn't the
+  # bundled MinIO. Default: anywhere on the endpoint's port (443 for AWS S3
+  # and GCS). Set peers to restrict it, e.g. [{ipBlock: {cidr: 203.0.113.0/24}}].
+  storageEgress: []
+  # Where the cloudrunner reaches the Kubernetes API. Default: anywhere on
+  # TCP 443 and 6443. Set rules (with ports) to restrict it.
+  kubeApiServerEgress: []
+  # Run Jobs execute untrusted Python. Their policy is separate from
+  # networkPolicy.enabled and on by default: run pods accept no traffic and
+  # may reach only the cloudrunner pods on cloudrunner.workerPort. No DNS,
+  # no object storage, no internet, no cloud metadata. It needs a CNI that
+  # enforces NetworkPolicies (Calico, Cilium, GKE Dataplane V2, kindnet).
+  runJobs:
+    enabled: true
+    # Extra egress rules for run pods. Every one widens what untrusted code
+    # can reach; prefer none.
+    extraEgress: []
+  # Extra egress rules for the API (e.g. an in-cluster database or identity
+  # provider).
+  extraEgress: []
+
+podDisruptionBudget:
+  enabled: false
+  # Set one of maxUnavailable or minAvailable.
+  maxUnavailable: 1
+  minAvailable: null
+
+# -----------------------------------------------------------------------------
+# Misc
+# -----------------------------------------------------------------------------
+
+tests:
+  # Image for `helm test`.
+  image: docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+
+# Extra manifests rendered with the release (templated with tpl), e.g. an
+# ExternalSecret or a cloud-specific backend policy.
+extraObjects: []

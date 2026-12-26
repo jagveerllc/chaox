@@ -1,0 +1,58 @@
+{
+  "name": "@chaox/player",
+  "version": "0.0.0",
+  "description": "Framework-free player for Chaox simulation runs: live frames and recorded runs on canvas.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jzingh98/chaox.git",
+    "directory": "player"
+  },
+  "main": "./dist/player.js",
+  "module": "./dist/player.js",
+  "types": "./dist/player.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/player.d.ts",
+      "default": "./dist/player.js"
+    },
+    "./player.css": "./dist/player.css"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "npm run build && playwright test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "jsdom": "30.1.3",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  },
+  "prettier": {
+    "printWidth": 120,
+    "singleQuote": true,
+    "trailingComma": "all",
+    "arrowParens": "always"
+  }
+}

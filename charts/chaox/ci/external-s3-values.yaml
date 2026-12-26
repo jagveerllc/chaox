@@ -1,0 +1,17 @@
+# S3 of your own with keys, no server runs, and embeds on two sites.
+minio:
+  enabled: false
+config:
+  storage:
+    bucket: example-recordings
+    s3:
+      endpoint: https://s3.example.org
+      region: eu-west-1
+secrets:
+  s3AccessKey: placeholder-access-key
+  s3SecretKey: placeholder-secret-key
+cloudrunner:
+  enabled: false
+frontend:
+  csp:
+    embedFrameAncestors: ["'self'", "https://blog.example.org", "https://*.example.org:8443/docs/"]

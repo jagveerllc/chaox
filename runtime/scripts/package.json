@@ -1,0 +1,13 @@
+{
+  "name": "chaox-runtime-parity",
+  "private": true,
+  "type": "module",
+  "description": "Runs the chaox examples in Pyodide under Node and compares the results with CPython",
+  "license": "Apache-2.0",
+  "scripts": {
+    "parity": "node pyodide-parity.mjs"
+  },
+  "dependencies": {
+    "pyodide": "314.0.8"
+  }
+}

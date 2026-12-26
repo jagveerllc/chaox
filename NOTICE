@@ -1,0 +1,51 @@
+Chaox
+Copyright (C) 2026 The Chaox Authors
+SPDX-License-Identifier: AGPL-3.0-only
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU Affero General Public License as published by the
+Free Software Foundation, version 3 of the License only. The "or any later
+version" option of section 14 of the license does not apply.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License in the
+LICENSE file for more details.
+
+"The Chaox Authors" are Jagveer Technologies LLC, which started this
+project, and the people and organizations who have contributed to it since;
+the repository's history records who they are.
+
+Exception: the following directories are licensed under the Apache License, Version 2.0 instead; each
+has its own LICENSE file with the license text:
+
+  runtime/      the chaox Python package
+  player/       @chaox/player
+  sandbox/      the player page
+  shared/mcp/   the MCP tool contract, which the chaox package ships
+
+Third-party components
+
+The frontend image serves the browser runtime from /player/runtime/; it is
+not this project's code and keeps its own licenses:
+
+  Pyodide (pyodide.mjs, pyodide.asm.mjs, pyodide.asm.wasm), the release that
+  runtime/packages.json pins: Mozilla Public License 2.0. Its license text is
+  served next to it (LICENSE), and its source is at
+  https://github.com/pyodide/pyodide under the same release tag.
+  CPython, which Pyodide compiles to WebAssembly, and its standard library
+  (python_stdlib-*.zip): Python Software Foundation License Version 2,
+  whose text is served next to them (PYTHON-LICENSE); see also
+  https://docs.python.org/3/license.html; source at
+  https://github.com/python/cpython.
+  The supported packages (numpy, scipy, pandas, networkx, SimPy, Mesa) and
+  their dependencies, as wheels: each under its own license, whose text
+  travels in the wheel's *.dist-info directory. The runtime image installs
+  the same packages with their dist-info.
+
+The web app's npm dependencies are listed with their licenses in
+3rdpartylicenses.txt, which the production build writes next to the app.
+Its fonts, Inter, Space Grotesk and JetBrains Mono (from the
+@fontsource-variable packages), are under the SIL Open Font License 1.1;
+the frontend image serves them from /fonts/ with each family's license text
+at /fonts/licenses/<family>/LICENSE.

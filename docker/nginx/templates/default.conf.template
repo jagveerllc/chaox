@@ -1,0 +1,332 @@
+# Chaox frontend server.
+#
+# The nginx image entrypoint renders this template into /etc/nginx/conf.d/ at
+# startup. Only API_UPSTREAM, PAGE_HEAD_UPSTREAM, CSP_* (CSP_EMBED_FRAME_ANCESTORS included), PLAYER_ORIGIN and
+# NGINX_LOCAL_RESOLVERS are substituted (see NGINX_ENVSUBST_FILTER in the Dockerfile); every other
+# $name below is an nginx variable.
+
+# The maps and named captures below are more variables than nginx makes room for by itself (it warns at each start).
+variables_hash_max_size 2048;
+
+# API_UPSTREAM reduced to scheme://host[:port]. Any path is dropped, because a
+# proxy_pass URL built from a variable replaces the request URI. Empty means
+# the /api/ proxy is disabled and those paths return 404.
+map "${API_UPSTREAM}" $chaox_api_upstream {
+    "~^(?<api_base>https?://[^/]+)" $api_base;
+    default                      "";
+}
+
+# Which public page a request is for, so that it is sent with a head of its own (snippets/page-head.conf).
+map "${PAGE_HEAD_UPSTREAM}" $page_head_upstream {
+    ""                               $chaox_api_upstream;
+    "~^(?<page_base>https?://[^/]+)" $page_base;
+    default                          "";
+}
+map $request_uri $page_head {
+    "~^/(?:simulations|embed)/(?<page_simulation>[0-9a-fA-F-]{36})/?(?:\?.*)?$" simulations/$page_simulation;
+    default "";
+}
+
+# The edge preserves Host (including its port) and overwrites X-Forwarded-Proto.
+# Ignore forwarded host headers and reject ambiguous scheme lists.
+map $http_x_forwarded_proto $chaox_forwarded_proto {
+    https   https;
+    http    http;
+    default $scheme;
+}
+map $chaox_forwarded_proto $chaox_hsts {
+    https   "max-age=31536000; includeSubDomains";
+    default "";
+}
+
+# Strict default policy plus the extra sources from CSP_*_SRC. The SPA has no
+# inline scripts, runs no WebAssembly and starts no workers: simulations run in
+# the player page (/player/, its own policy below), which the app frames
+# (frame-src 'self'). style-src needs 'unsafe-inline'
+# because Angular injects component styles at runtime. Fonts are the app's own
+# (/fonts/) and so are its pictures, so no other origin learns who reads a page.
+# CSP_CONNECT_SRC adds Accounts and its sign-in; browsers never reach object storage. A simulation that someone opens from
+# GitHub comes from GitHub's host for files of public repositories.
+map "" $chaox_csp {
+    default "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self' ${CSP_SCRIPT_SRC}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://raw.githubusercontent.com ${CSP_CONNECT_SRC}; frame-src 'self' $chaox_player_origin ${CSP_FRAME_SRC}; manifest-src 'self'";
+}
+
+# The embed page (/embed/{id}, a public simulation for an <iframe> on another site) has the app's policy without GitHub's
+# host, and with its own frame-ancestors, which comes from CSP_EMBED_FRAME_ANCESTORS: "*" (the image's default) lets any
+# site frame it, a list of sources only those sites, and 'self', empty, or a value with a ";" or "," in it only the app
+# itself. Every other page keeps frame-ancestors 'self'. The page reads public simulations and never writes.
+map "${CSP_EMBED_FRAME_ANCESTORS}" $chaox_embed_frame_ancestors {
+    ""          "'self'";
+    "~^\s*$"    "'self'";
+    "~[;,]"     "'self'";
+    default     "${CSP_EMBED_FRAME_ANCESTORS}";
+}
+map "" $chaox_embed_csp {
+    default "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors $chaox_embed_frame_ancestors; form-action 'self'; script-src 'self' ${CSP_SCRIPT_SRC}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' ${CSP_CONNECT_SRC}; frame-src 'self' $chaox_player_origin ${CSP_FRAME_SRC}; manifest-src 'self'";
+}
+
+# The player page (/player/, CONTRACTS.md C9) runs user simulations in Pyodide. The app frames it as
+# <iframe sandbox="allow-scripts"> and its own policy sandboxes it, so it gets an opaque origin: no
+# cookies, no storage, no access to the app. The policy uses the original Host header with paths, so the page
+# can load scripts, styles and fonts from /player/ and fetch only /player/runtime/ (Pyodide and the wheels).
+# With 'self' it could still send credentialed requests to /api/. 'wasm-unsafe-eval' compiles Pyodide.
+# blob: is the worker it runs in.
+# A host that a CSP source can't name (an IPv6 literal, a name with "_") fails closed: nothing loads and the
+# page asks for a host name. Reverse proxies must preserve Host, including any non-default port.
+map $http_host $chaox_player_host {
+    "~^(?<player_host>[A-Za-z0-9.-]+(?::[0-9]{1,5})?)$" $player_host;
+    default "";
+}
+map $chaox_player_host $chaox_player_csp {
+    ""      "sandbox; default-src 'none'";
+    default "sandbox allow-scripts; default-src 'none'; script-src $chaox_player_host/player/ 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src $chaox_player_host/player/runtime/; img-src $chaox_player_host/player/ data: blob:; style-src $chaox_player_host/player/ 'unsafe-inline'; font-src $chaox_player_host/player/";
+}
+
+# PLAYER_ORIGIN (the API's App:PlayerOrigin, e.g. https://player.example.net) gives the player page a host of its
+# own, which routes here too. On that host only /player/ (and /health) is served; on every other host /player/ is
+# refused, so simulations never run under the app's host, and the app's policy may frame that origin. Unset, or not
+# a plain origin (scheme://host[:port] with nothing after it): /player/ is served on every host, as before. The host is
+# compared with the one the browser used (see $chaox_player_host), so write the origin as the browser does (no
+# default port).
+map "${PLAYER_ORIGIN}" $chaox_player_origin {
+    "~^(?<player_origin>https?://[A-Za-z0-9.-]+(?::[0-9]{1,5})?)/?$" $player_origin;
+    default "";
+}
+map $chaox_player_origin $chaox_player_origin_host {
+    "~^https?://(?<player_origin_host>.+)$" $player_origin_host;
+    default "";
+}
+map "$chaox_player_origin_host|$chaox_player_host" $chaox_site {
+    "~^\|" both;
+    "~*^([^|]+)\|\1$" player;
+    default app;
+}
+map "$chaox_site:$uri" $chaox_site_allowed {
+    "~^player:/(?:player|player/.*|health)$" 1;
+    "~^player:" 0;
+    "~^app:/player(?:/.*)?$" 0;
+    default 1;
+}
+
+# Signed links (/api/runs/{id}/files/...?exp=&sig=, /api/runs/{id}/data?..., data files'
+# /api/simulations/{id}/data/{name}?version=&exp=&sig=, sweep results /api/sweeps/{id}/results?...&exp=&sig=) are
+# bearer credentials until they expire: the access log writes their path without the query, and so it does for any
+# other /api/ request whose query carries a sig.
+map $request_uri $chaox_logged_uri {
+    "~^(?<chaox_signed_path>/api/runs/[^?]+)\?" "$chaox_signed_path?<query omitted>";
+    "~^(?<chaox_signed_data>/api/simulations/[^/?]+/data/[^?]+)\?" "$chaox_signed_data?<query omitted>";
+    "~^(?<chaox_signed_sweep>/api/sweeps/[^?]+)\?" "$chaox_signed_sweep?<query omitted>";
+    "~^(?<chaox_signed_any>/api/[^?]*)\?(?:.*&)?sig=" "$chaox_signed_any?<query omitted>";
+    default $request_uri;
+}
+log_format chaox '$remote_addr - $remote_user [$time_local] "$request_method $chaox_logged_uri $server_protocol" '
+                 '$status $body_bytes_sent "$http_referer" "$http_user_agent" "$http_x_forwarded_for"';
+
+server {
+    listen 8080;
+    access_log /var/log/nginx/access.log chaox;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    server_tokens off;
+    absolute_redirect off;
+
+    # Access tokens carry the workspaces claim (one product's entitlements for
+    # up to 50 workspaces), which can make the Authorization header about
+    # 12 KB, past nginx's default 8k per header line (the request would get a
+    # 400). 32k leaves room; Kestrel behind this accepts 64 KB of headers.
+    large_client_header_buffers 4 32k;
+
+    # Used when proxy_pass resolves API_UPSTREAM at request time, so a
+    # restarted backend container with a new IP is picked up.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    resolver_timeout 5s;
+
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css text/javascript application/javascript application/json application/manifest+json application/wasm image/svg+xml;
+
+    # Probe endpoint for this container.
+    location = /health {
+        include /etc/nginx/snippets/security-headers.conf;
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Backend routes when API_UPSTREAM is set (compose, or Kubernetes without
+    # an Ingress/HTTPRoute): /api/, the MCP endpoint /mcp and its OAuth
+    # metadata (/.well-known/oauth-protected-resource[/mcp]). /health/ is
+    # proxied too so the stack can be checked through this port; the backend
+    # only reports statuses there. The chart's Ingress and HTTPRoute route the
+    # same paths, except /health/.
+    #
+    # nginx decodes %2F and resolves ".." before it picks a location, so a request sent for
+    # /player/runtime/..%2f..%2fapi/... would land here, and the player's CSP allows /player/ paths:
+    # only requests sent for /api/ and /health/ themselves are proxied.
+    location ^~ /api/ {
+        if ($request_uri !~ "^/api/") {
+            return 404;
+        }
+        # Saved browser runs, and data files (Data:MaxFileBytes, 25 MiB by default): Kestrel accepts bodies up to about
+        # 30 MB by default, and each route sets its own cap.
+        client_max_body_size 32m;
+        include /etc/nginx/snippets/api-proxy.conf;
+    }
+    # MCP (Streamable HTTP): JSON or a server-sent event stream, streamed as it
+    # comes (api-proxy.conf turns buffering off; gzip would hold events back).
+    # The backend sets nosniff and X-Frame-Options; these answers are data, so
+    # they get a policy that allows nothing rather than the app's.
+    location = /mcp {
+        if ($request_uri !~ "^/mcp(?:\?|$)") {
+            return 404;
+        }
+        gzip off;
+        # The largest tool call is put_data_file with 5 MiB of content (C16, about 7 MB of base64); the API caps MCP
+        # requests at 8 MiB too.
+        client_max_body_size 8m;
+        add_header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'" always;
+        add_header Referrer-Policy "no-referrer" always;
+        include /etc/nginx/snippets/api-proxy.conf;
+    }
+    location ^~ /.well-known/oauth-protected-resource {
+        if ($request_uri !~ "^/\.well-known/oauth-protected-resource(?:/mcp)?(?:\?|$)") {
+            return 404;
+        }
+        add_header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'" always;
+        add_header Referrer-Policy "no-referrer" always;
+        include /etc/nginx/snippets/api-proxy.conf;
+    }
+    location ^~ /health/ {
+        access_log off;
+        if ($request_uri !~ "^/health/") {
+            return 404;
+        }
+        include /etc/nginx/snippets/api-proxy.conf;
+    }
+
+    # The player page and its runtime (sandbox/dist): Pyodide, the wheels and a chaox wheel, about 37 MB,
+    # loaded only as far as a simulation's imports need. Compressible files have .gz siblings, and immutable
+    # scripts and WebAssembly .br ones too. Hashed and versioned files are immutable; index.html and
+    # runtime/pyodide-lock.json are revalidated.
+    location = /player {
+        return 301 /player/;
+    }
+    # Nothing under /player/ has an encoded slash, backslash or dot in its name; such a path is an attempt
+    # to leave the paths the player's CSP allows. (Checked on the raw path, before nginx decodes it and picks
+    # a location; the query string isn't looked at.) The guards on /api/ and /health/ below are what keep
+    # such requests from the API; this one refuses them early.
+    if ($request_uri ~* "^/player/[^?]*%(?:2f|5c|2e)") {
+        return 400;
+    }
+    # With PLAYER_ORIGIN: the player page's host serves only the player page, and the app's hosts don't serve it.
+    if ($chaox_site_allowed = 0) {
+        return 404;
+    }
+    location ^~ /player/ {
+        root /usr/share/nginx;
+        gzip_static on;
+        # Only what the page serves; .mjs is missing from the default map, and module scripts need a
+        # JavaScript type under nosniff.
+        types {
+            text/html              html;
+            text/css               css;
+            text/javascript        js mjs;
+            application/json       json map;
+            application/wasm       wasm;
+            application/zip        zip;
+            text/plain             txt;
+        }
+        default_type application/octet-stream;
+        try_files $uri $uri/ =404;
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/snippets/player-headers.conf;
+
+        # Brotli siblings, reached only by the rewrite below. This nginx has no Brotli module, so the file is
+        # picked by name, and these set the encoding and the original file's type. (Before the immutable
+        # location, which would match the .br name too.)
+        location ~ "\.wasm\.br$" {
+            internal;
+            types { }
+            default_type application/wasm;
+            include /etc/nginx/snippets/player-brotli.conf;
+        }
+        location ~ "\.m?js\.br$" {
+            internal;
+            types { }
+            default_type text/javascript;
+            include /etc/nginx/snippets/player-brotli.conf;
+        }
+
+        location ~ "^/player/(?:[a-z-]+-[A-Z0-9]{8}\.(?:js|css)(?:\.map)?|runtime/(?:pyodide-[0-9][^/]*/|packages/|chaox/[0-9a-f]{16}/).+)$" {
+            # The .br sibling when the browser accepts Brotli and the file has one (only set and rewrite in
+            # these ifs: the safe uses of if in a location).
+            set $chaox_br "";
+            if ($http_accept_encoding ~* "(?:^|[\s,])br(?:$|[\s,;])") {
+                set $chaox_br "accepted";
+            }
+            if (-f $request_filename.br) {
+                set $chaox_br "${chaox_br}+found";
+            }
+            if ($chaox_br = "accepted+found") {
+                rewrite ^ $uri.br last;
+            }
+            add_header Cache-Control "public, max-age=31536000, immutable";
+            include /etc/nginx/snippets/player-headers.conf;
+        }
+    }
+
+    include /etc/nginx/snippets/page-head.conf;
+    include /etc/nginx/snippets/app-files.conf;
+
+    # The app's own fonts (from pinned packages, renamed only by an upgrade): a week, then revalidated. Their
+    # licenses (fonts/licenses/<family>/LICENSE) have no extension and are text.
+    location ^~ /fonts/ {
+        default_type text/plain;
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=604800";
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    # The embed page: the app shell, with headers that let other sites frame it (embed-headers.conf). Only the
+    # shell: its scripts and styles are the hashed files above, served with the app's headers.
+    location ^~ /embed/ {
+        root /tmp/instance-shell;
+        try_files /index.html =404;
+        # The head of a public page (snippets/page-head.conf).
+        ssi on;
+        ssi_silent_errors on;
+        add_header Cache-Control "no-store" always;
+        include /etc/nginx/snippets/embed-headers.conf;
+    }
+
+    # The app shell is never cached, so a new release is picked up at once.
+    location = /index.html {
+        root /tmp/instance-shell;
+        # The head of a public page (snippets/page-head.conf), which falls back to this shell.
+        ssi on;
+        ssi_silent_errors on;
+        add_header Cache-Control "no-store" always;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+
+    location = /favicon.ico {
+        include /etc/nginx/snippets/security-headers.conf;
+        access_log off;
+        log_not_found off;
+        try_files $uri =404;
+    }
+
+    # Other static files are revalidated; unknown paths are client-side
+    # routes (/simulations/..., /auth/callback, /signin) and fall back to the
+    # app shell.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache" always;
+        include /etc/nginx/snippets/security-headers.conf;
+    }
+}

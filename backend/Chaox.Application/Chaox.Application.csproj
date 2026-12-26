@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Chaox.Domain\Chaox.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="10.11.1" />
+    <!-- metrics.parquet (CONTRACTS C17): fully managed, MIT; pinned like every package here -->
+    <PackageReference Include="Parquet.Net" Version="6.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The agent surface (CONTRACTS C12, C13): the MCP tool contract, the runtime's guide and examples, and its version -->
+    <EmbeddedResource Include="../../shared/mcp/tools.json" LogicalName="Chaox.Agents.tools.json" />
+    <EmbeddedResource Include="../../runtime/src/chaox/guide.md" LogicalName="Chaox.Agents.guide.md" />
+    <EmbeddedResource Include="../../runtime/src/chaox/_version.py" LogicalName="Chaox.Agents.version.py" />
+    <EmbeddedResource Include="../../runtime/examples/*.py" LogicalName="Chaox.Agents.examples.%(Filename).py" />
+    <EmbeddedResource Include="../../runtime/examples/data/*" LogicalName="Chaox.Agents.example-data.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Jagveer.Platform.Runtime" Version="[0.1.0-rc.37]" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,86 @@
+{
+  "valid_inputs": [
+    {
+      "run_id": "r1",
+      "what": "metrics"
+    },
+    {
+      "run_id": "r1",
+      "what": "metrics",
+      "names": [
+        "x"
+      ],
+      "every": 10,
+      "format": "json",
+      "max_rows": 100000
+    },
+    {
+      "run_id": "r1",
+      "what": "logs",
+      "format": "csv"
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "run_id": "r1"
+    },
+    {
+      "run_id": "r1",
+      "what": "frames"
+    },
+    {
+      "run_id": "r1",
+      "what": "metrics",
+      "max_rows": 0
+    },
+    {
+      "run_id": "r1",
+      "what": "metrics",
+      "max_rows": 100001
+    },
+    {
+      "run_id": "r1",
+      "what": "metrics",
+      "every": 0
+    }
+  ],
+  "outputs": [
+    {
+      "format": "csv",
+      "rows": 2,
+      "truncated": false,
+      "data": "step,t,name,value\n0,0.0,x,0.1\n1,1.0,x,\n"
+    },
+    {
+      "format": "json",
+      "rows": 1,
+      "truncated": true,
+      "data": [
+        {
+          "step": 0,
+          "t": 0.0,
+          "name": "x",
+          "value": 0.1
+        }
+      ]
+    },
+    {
+      "format": "csv",
+      "rows": 90000,
+      "truncated": false,
+      "path": "/home/me/project/.chaox/runs/r1/data/metrics-1a2b.csv"
+    },
+    {
+      "format": "csv",
+      "rows": 90000,
+      "truncated": false,
+      "download_url": "https://chaox.example/api/runs/r1/files/x?exp=1&sig=y"
+    },
+    {
+      "error": {
+        "code": "not-found",
+        "message": "No run with id r9."
+      }
+    }
+  ]
+}

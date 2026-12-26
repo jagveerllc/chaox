@@ -1,0 +1,94 @@
+{
+  "format": "chaox-run/1",
+  "chaox": "0.3.0.dev0",
+  "python": "3.14.10",
+  "platform": "darwin",
+  "packages": {
+    "numpy": "2.4.6",
+    "scipy": "1.18.0",
+    "pandas": "3.0.2",
+    "networkx": "3.6.1",
+    "simpy": "4.1.2",
+    "mesa": "3.5.2"
+  },
+  "filename": "network_contagion.py",
+  "code_sha256": "58796b3f07c969705ebb2cb9e7fe88d66392f09ec760495624b377332bfd7d02",
+  "params": {
+    "people": 400,
+    "contacts": 6,
+    "rewire": 0.05,
+    "infection_rate": 0.1,
+    "recovery_rate": 0.1,
+    "vaccinated": 0.2,
+    "initial_infected": 5
+  },
+  "seed": 1,
+  "steps": 50,
+  "dt": 0.5,
+  "record_every": 1,
+  "status": "completed",
+  "steps_completed": 50,
+  "t": 25.0,
+  "started_at": "2026-11-02T04:21:28Z",
+  "duration_seconds": 3.133228,
+  "summary": {
+    "attack_rate": 0.21875,
+    "peak_infected": 57,
+    "peak_time": 25.0,
+    "ended_at": 25.0
+  },
+  "error": null,
+  "channels": {
+    "order": [
+      "contacts",
+      "susceptible",
+      "infected",
+      "recovered"
+    ],
+    "items": {
+      "contacts": {
+        "kind": "network"
+      },
+      "susceptible": {
+        "kind": "metric",
+        "group": "share of people",
+        "unit": null
+      },
+      "infected": {
+        "kind": "metric",
+        "group": "share of people",
+        "unit": null
+      },
+      "recovered": {
+        "kind": "metric",
+        "group": "share of people",
+        "unit": null
+      }
+    }
+  },
+  "frames": {
+    "count": 51,
+    "chunks": [
+      {
+        "file": "frames/000000.cxf.gz",
+        "first_step": 0,
+        "last_step": 50,
+        "frames": 51
+      }
+    ]
+  },
+  "metrics": {
+    "file": "metrics.csv",
+    "rows": 153,
+    "names": [
+      "susceptible",
+      "infected",
+      "recovered"
+    ]
+  },
+  "logs": {
+    "file": "logs.jsonl",
+    "entries": 0,
+    "truncated": false
+  }
+}

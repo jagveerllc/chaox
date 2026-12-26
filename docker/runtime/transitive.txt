@@ -1,0 +1,9 @@
+# Dependencies of the supported packages, pinned to what the browser runtime installs (Pyodide 314.0.8:
+# sandbox/runtime-lock.json), so the browser and the server run the same versions of everything both install.
+# lock.py --check compares against sandbox/runtime-lock.json itself when it exists.
+python-dateutil==2.9.0.post0
+six==1.17.0
+tqdm==4.67.3
+# Pyodide's pandas depends on pytz; PyPI's pandas only uses it when installed. Install it here too, so code that
+# imports pytz works in both places.
+pytz==2026.1.post1

@@ -1,0 +1,37 @@
+# Server runs under gVisor in a namespace of their own that the chart makes, with a quota and one proxy they may reach, model
+# calls from runs, the assistant with limits of its own, and the player page on another host.
+config:
+  playerOrigin: https://player.example.net/
+  ai:
+    provider: anthropic
+    model: claude-example
+    models: [{ id: claude-small-example }]
+    baseUrl: https://llm-gateway.example.org/anthropic
+    agent: { maxModelCalls: 8, maxRunSteps: 500, timeBudgetSeconds: 240, maxToolCalls: 16, maxSweepRuns: 20 }
+    llm: { enabled: true, model: claude-small-example, maxCallsPerRun: 500, maxConcurrency: 8, timeoutSeconds: 30 }
+secrets:
+  aiApiKey: placeholder-ai-api-key
+cloudrunner:
+  workerPort: 9091
+  terminationGracePeriodSeconds: 600
+  jobs:
+    namespace: chaox-runs
+    runtimeClassName: gvisor
+    limits:
+      check: { timeLimitSeconds: 8, memoryMb: 512, cpuMillicores: 500 }
+      quick: { timeLimitSeconds: 45, memoryMb: 1024, cpuMillicores: 1000 }
+      batch: { timeLimitSeconds: 1800, memoryMb: 4096, cpuMillicores: 2000 }
+    maxDataFiles: 10
+  checks:
+    timeoutSeconds: 15
+jobNamespaces:
+  create: true
+  resourceQuota:
+    runs:
+      count/jobs.batch: "50"
+networkPolicy:
+  enabled: true
+  runJobs:
+    extraEgress:
+      - to: [{ ipBlock: { cidr: 10.20.0.5/32 } }]
+        ports: [{ protocol: TCP, port: 3128 }]

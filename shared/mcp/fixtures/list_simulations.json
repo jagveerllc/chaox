@@ -1,0 +1,89 @@
+{
+  "valid_inputs": [
+    {},
+    {
+      "query": "walk",
+      "scope": "public",
+      "limit": 50,
+      "workspace": "my-team"
+    },
+    {
+      "packages": [
+        "numpy",
+        "networkx"
+      ],
+      "has_data_files": true
+    },
+    {
+      "scope": "public",
+      "packages": [
+        "mesa"
+      ],
+      "has_data_files": false,
+      "query": "wolf sheep"
+    }
+  ],
+  "invalid_inputs": [
+    {
+      "limit": 51
+    },
+    {
+      "scope": "all"
+    },
+    {
+      "sort": "name"
+    },
+    {
+      "packages": []
+    },
+    {
+      "packages": [
+        "tensorflow"
+      ]
+    },
+    {
+      "packages": "numpy"
+    },
+    {
+      "has_data_files": "yes"
+    }
+  ],
+  "outputs": [
+    {
+      "simulations": [
+        {
+          "id": "random-walk-7c2e",
+          "name": "Random walk",
+          "description": null,
+          "public": false,
+          "workspace": null,
+          "updated_at": "2026-11-05T08:46:30Z",
+          "thumbnail_url": null
+        }
+      ]
+    },
+    {
+      "simulations": [
+        {
+          "id": "0b6f4e1a-6c3d-4a9e-9e1b-1f2a3b4c5d6e",
+          "name": "Wolf sheep",
+          "description": "Mesa predation on a grid",
+          "public": true,
+          "workspace": "ada",
+          "updated_at": "2026-11-20T10:00:00Z",
+          "url": "https://chaox.example.com/simulations/0b6f4e1a-6c3d-4a9e-9e1b-1f2a3b4c5d6e",
+          "thumbnail_url": "https://chaox.example.com/api/simulations/0b6f4e1a-6c3d-4a9e-9e1b-1f2a3b4c5d6e/thumbnail?v=2a2b86e7c0ffee00"
+        }
+      ]
+    },
+    {
+      "simulations": []
+    },
+    {
+      "error": {
+        "code": "forbidden",
+        "message": "You are not a member of workspace my-team."
+      }
+    }
+  ]
+}

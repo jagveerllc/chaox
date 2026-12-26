@@ -1,0 +1,90 @@
+{{- /* Renders nothing: it stops an install whose values contradict each other. values.schema.json has the same rules where it can. */}}
+{{- include "chaox.validate" . }}
+{{- $v := .Values }}
+{{- $st := $v.config.storage }}
+{{- /* A deployment with a name in Accounts of its own shares nothing with the others. */}}
+{{- if $v.config.instance.id }}
+{{- if and $v.cloudrunner.enabled (eq (include "chaox.runNamespace" .) .Release.Namespace) }}
+{{- fail "config.instance.id needs a cloudrunner.jobs.namespace of its own" }}
+{{- end }}
+{{- end }}
+{{- /* The player page's own origin: another origin than the app's (the API refuses the same at startup). */}}
+{{- with include "chaox.playerOrigin" . }}
+{{- if not (regexMatch "^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$" .) }}
+{{- fail "config.playerOrigin must be an origin: scheme://host[:port] with nothing after it" }}
+{{- end }}
+{{- if eq (lower (include "chaox.origin" (include "chaox.publicUrl" $))) (lower .) }}
+{{- fail "config.playerOrigin must be another origin than the app's (leave it empty to serve the player page there)" }}
+{{- end }}
+{{- end }}
+{{- if and $v.networkPolicy.enabled (eq $v.config.ai.provider "vertex") (not $v.networkPolicy.allowMetadataServer) }}
+{{- fail "config.ai.provider=vertex with networkPolicy.enabled requires networkPolicy.allowMetadataServer=true for workload identity" }}
+{{- end }}
+{{- /* A batch of 64 prompts of cx.llm must answer within 270 seconds: the cloudrunner waits 300. The API checks the same. */}}
+{{- $llm := $v.config.ai.llm }}
+{{- $concurrency := int $llm.maxConcurrency }}
+{{- $timeout := int $llm.timeoutSeconds }}
+{{- $budget := 270 }}
+{{- $rounds := div (add 63 $concurrency) $concurrency }}
+{{- if gt (mul $rounds $timeout) $budget }}
+{{- fail (printf "a batch of cx.llm may take %d seconds, more than its 270: lower config.ai.llm.timeoutSeconds or raise maxConcurrency" (mul $rounds $timeout)) }}
+{{- end }}
+{{- /* Object storage (Storage:* fail-fast rules of the API) */}}
+{{- if not $st.bucket }}
+{{- fail "config.storage.bucket is required" }}
+{{- end }}
+{{- if and $v.minio.enabled (ne $st.provider "s3") }}
+{{- fail "minio.enabled requires config.storage.provider=s3 (or set minio.enabled=false for gcs)" }}
+{{- end }}
+{{- if and $v.minio.enabled $st.s3.endpoint }}
+{{- fail "config.storage.s3.endpoint must be empty with minio.enabled (the chart points it at the bundled MinIO)" }}
+{{- end }}
+{{- if eq $st.provider "s3" }}
+{{- if and $st.s3.endpoint (not (regexMatch "^https?://[^/]+/?$" $st.s3.endpoint)) }}
+{{- fail "config.storage.s3.endpoint must be an absolute http(s) URL without a path, like https://s3.example.com" }}
+{{- end }}
+{{- if and (not $v.secrets.existingSecret) (ne (empty $v.secrets.s3AccessKey) (empty $v.secrets.s3SecretKey)) }}
+{{- fail "secrets.s3AccessKey and secrets.s3SecretKey must be set together (or both left empty for the cloud's default credentials)" }}
+{{- end }}
+{{- end }}
+{{- /* gcs with network policies: workload identity needs the metadata server (run Jobs never touch storage). */}}
+{{- if and $v.networkPolicy.enabled (eq $st.provider "gcs") (not $v.networkPolicy.allowMetadataServer) }}
+{{- fail "config.storage.provider=gcs with networkPolicy.enabled requires networkPolicy.allowMetadataServer=true: the API and cloudrunner get GCS credentials from the metadata server (workload identity)" }}
+{{- end }}
+{{- /* ServiceAccounts that the chart creates must not have one name in a namespace. */}}
+{{- $created := dict }}
+{{- $accounts := list }}
+{{- if $v.serviceAccount.create }}
+{{- $accounts = append $accounts (list "serviceAccount.name" (include "chaox.serviceAccountName" .) .Release.Namespace) }}
+{{- end }}
+{{- if $v.cloudrunner.enabled }}
+{{- if $v.cloudrunner.serviceAccount.create }}
+{{- $accounts = append $accounts (list "cloudrunner.serviceAccount.name" (include "chaox.cloudrunner.serviceAccountName" .) .Release.Namespace) }}
+{{- end }}
+{{- if $v.cloudrunner.jobs.serviceAccount.create }}
+{{- $accounts = append $accounts (list "cloudrunner.jobs.serviceAccount.name" (include "chaox.runJob.serviceAccountName" .) (include "chaox.runNamespace" .)) }}
+{{- end }}
+{{- end }}
+{{- range $account := $accounts }}
+{{- $key := printf "%s/%s" (index $account 2) (index $account 1) }}
+{{- if hasKey $created $key }}
+{{- fail (printf "%s and %s both create ServiceAccount %s in namespace %s; give them different names" (get $created $key) (index $account 0) (index $account 1) (index $account 2)) }}
+{{- end }}
+{{- $_ := set $created $key (index $account 0) }}
+{{- end }}
+{{- /* Server runs: limits and sizes the cloudrunner refuses at startup. */}}
+{{- if $v.cloudrunner.enabled }}
+{{- $j := $v.cloudrunner.jobs }}
+{{- if and (not $j.runtimeClassName) (not $j.allowUnsandboxed) }}
+{{- fail "cloudrunner.jobs.runtimeClassName must name a sandboxed RuntimeClass such as gvisor. For trusted development only, set cloudrunner.jobs.allowUnsandboxed=true to use the node runtime." }}
+{{- end }}
+{{- range $kind := list "check" "quick" "batch" }}
+{{- $l := index $j.limits $kind }}
+{{- if or (lt (int $l.timeLimitSeconds) 1) (lt (int $l.memoryMb) 64) (lt (int $l.cpuMillicores) 100) }}
+{{- fail (printf "cloudrunner.jobs.limits.%s: timeLimitSeconds must be at least 1, memoryMb at least 64 and cpuMillicores at least 100" $kind) }}
+{{- end }}
+{{- end }}
+{{- if eq (int $v.cloudrunner.workerPort) 8080 }}
+{{- fail "cloudrunner.workerPort must not be 8080, the cloudrunner's API port" }}
+{{- end }}
+{{- end }}

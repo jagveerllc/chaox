@@ -1,0 +1,132 @@
+{{- /* Checks simulations and runs them in Jobs of their own (Kubernetes executor). */}}
+{{- define "chaox.cloudrunner.serviceAccountName" -}}
+{{- $sa := .Values.cloudrunner.serviceAccount }}
+{{- $sa.name | default ($sa.create | ternary (include "chaox.componentName" (list . "cloudrunner")) "default") }}
+{{- end }}
+
+{{- define "chaox.runJob.serviceAccountName" -}}
+{{- $sa := .Values.cloudrunner.jobs.serviceAccount }}
+{{- $sa.name | default ($sa.create | ternary (include "chaox.componentName" (list . "run-job")) "") }}
+{{- end }}
+
+{{/*
+The cloudrunner's environment: the Kubernetes executor with the run Job
+sandbox settings, the limits, the worker port (reached by run pods at this
+pod's IP), callbacks and storage. Nothing here reaches run pods except the
+image, the namespace and the ServiceAccount name.
+*/}}
+{{- define "chaox.cloudrunner.env" -}}
+{{- $c := .Values.cloudrunner }}
+{{- $j := $c.jobs }}
+- name: PORT
+  value: "8080"
+- name: EXECUTOR
+  value: "kubernetes"
+- name: POD_NAMESPACE
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.namespace
+# Run workers call this pod back at its own IP: no Service, no DNS.
+- name: POD_IP
+  valueFrom:
+    fieldRef:
+      fieldPath: status.podIP
+- name: WORKER_PORT
+  value: {{ $c.workerPort | quote }}
+- name: JOB_NAMESPACE
+  value: {{ include "chaox.runNamespace" . | quote }}
+- name: JOB_IMAGE
+  value: {{ include "chaox.image" (dict "root" . "name" "chaox-runtime" "image" $j.image) | quote }}
+- name: JOB_IMAGE_PULL_POLICY
+  value: {{ .Values.image.pullPolicy | quote }}
+{{- $pullSecrets := list }}
+{{- range (include "chaox.imagePullSecrets" . | fromYaml).imagePullSecrets }}
+{{- $pullSecrets = append $pullSecrets .name }}
+{{- end }}
+{{- with $pullSecrets }}
+- name: JOB_IMAGE_PULL_SECRETS
+  value: {{ join "," . | quote }}
+{{- end }}
+{{- with include "chaox.runJob.serviceAccountName" . }}
+- name: JOB_SERVICE_ACCOUNT
+  value: {{ . | quote }}
+{{- end }}
+{{- with $j.runtimeClassName }}
+- name: JOB_RUNTIME_CLASS_NAME
+  value: {{ . | quote }}
+{{- end }}
+- name: JOB_TTL_SECONDS
+  value: {{ $j.ttlSecondsAfterFinished | quote }}
+- name: JOB_TMP_SIZE_MB
+  value: {{ $j.tmpSizeMb | quote }}
+- name: JOB_START_ALLOWANCE_SECONDS
+  value: {{ $j.startAllowanceSeconds | quote }}
+- name: RUN_TOKEN_TTL_SECONDS
+  value: {{ $j.tokenTtlSeconds | quote }}
+- name: RUN_MAX_OUTPUT_MB
+  value: {{ $j.maxOutputMb | quote }}
+- name: MAX_DATA_FILES
+  value: {{ $j.maxDataFiles | quote }}
+- name: MAX_DATA_BYTES
+  value: {{ $j.maxDataBytes | int64 | quote }}
+- name: CHECK_TIMEOUT_SECONDS
+  value: {{ $c.checks.timeoutSeconds | quote }}
+- name: MAX_CONCURRENT_CHECKS
+  value: {{ $c.checks.maxConcurrent | quote }}
+{{- range $kind := list "check" "quick" "batch" }}
+{{- $l := index $j.limits $kind }}
+- name: {{ upper $kind }}_TIME_LIMIT_SECONDS
+  value: {{ $l.timeLimitSeconds | quote }}
+- name: {{ upper $kind }}_MEMORY_MB
+  value: {{ $l.memoryMb | quote }}
+- name: {{ upper $kind }}_CPU_MILLICORES
+  value: {{ $l.cpuMillicores | quote }}
+{{- end }}
+# A stopping pod keeps serving its running tasks for most of its grace period.
+- name: SHUTDOWN_DRAIN_SECONDS
+  value: {{ sub (include "chaox.cloudrunner.terminationGracePeriodSeconds" . | int) 20 | max 0 | quote }}
+- name: CALLBACK_BASE_URL
+  # With the /api suffix: relative callback URLs are appended to it.
+  value: {{ printf "%s/api" (include "chaox.serviceUrl" (list . "backend" .Values.backend.service.port)) | quote }}
+- name: CALLBACK_SECRET
+  {{- include "chaox.secretKeyRef" (dict "name" (include "chaox.secretName" .) "key" "callback-shared-secret" "optional" false) | nindent 2 }}
+{{- include "chaox.storage.env" . }}
+{{- end }}
+
+{{/* Grace period of a stopping cloudrunner pod: long enough for its longest run to finish and report. */}}
+{{- define "chaox.cloudrunner.terminationGracePeriodSeconds" -}}
+{{- $c := .Values.cloudrunner }}
+{{- if not (kindIs "invalid" $c.terminationGracePeriodSeconds) }}
+{{- $c.terminationGracePeriodSeconds | int }}
+{{- else }}
+{{- add $c.jobs.limits.batch.timeLimitSeconds $c.jobs.startAllowanceSeconds $c.jobs.tokenTtlSeconds 30 }}
+{{- end }}
+{{- end }}
+
+{{- if .Values.cloudrunner.enabled }}
+{{- $v := .Values.cloudrunner }}
+{{- $account := include "chaox.cloudrunner.serviceAccountName" . }}
+# It manages run Jobs through the Kubernetes API (rbac.yaml), so it mounts its token. A new pod takes new runs while the old one
+# drains: run workers talk to the pod that started them.
+{{ include "chaox.deployment" (dict "root" . "component" "cloudrunner" "values" $v "env" (include "chaox.cloudrunner.env" .)
+  "secret" true "serviceAccount" $account "token" true "strategy" (dict "rollingUpdate" (dict "maxSurge" 1 "maxUnavailable" 0))
+  "gracePeriod" (include "chaox.cloudrunner.terminationGracePeriodSeconds" . | int)
+  "ports" (list (dict "name" "worker" "containerPort" (int $v.workerPort) "protocol" "TCP"))) }}
+---
+# The API port only: run pods reach the worker port at the pod's own IP.
+{{ include "chaox.service" (dict "root" . "component" "cloudrunner" "values" $v.service) }}
+{{- if $v.serviceAccount.create }}
+---
+{{ include "chaox.serviceAccount" (dict "root" . "component" "cloudrunner" "name" $account "annotations" $v.serviceAccount.annotations) }}
+{{- end }}
+{{- if $v.jobs.serviceAccount.create }}
+---
+# Run Job pods: no token is mounted, and no cloud identity is attached (run pods reach nothing but the cloudrunner).
+{{ include "chaox.serviceAccount" (dict "root" . "component" "run-job" "name" (include "chaox.runJob.serviceAccountName" .)
+  "namespace" (include "chaox.runNamespace" .)) }}
+{{- end }}
+{{- if .Values.podDisruptionBudget.enabled }}
+---
+{{ include "chaox.podDisruptionBudget" (dict "root" . "component" "cloudrunner") }}
+{{- end }}
+{{- end }}

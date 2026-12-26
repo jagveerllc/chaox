@@ -1,0 +1,75 @@
+{
+  "format": "chaox-run/1",
+  "chaox": "0.3.0.dev0",
+  "python": "3.14.10",
+  "platform": "darwin",
+  "packages": {
+    "numpy": "2.4.6",
+    "scipy": "1.18.0",
+    "pandas": "3.0.2",
+    "networkx": "3.6.1",
+    "simpy": "4.1.2",
+    "mesa": "3.5.2"
+  },
+  "filename": "labels.py",
+  "code_sha256": "a584cb0707fe6dea5961254c5cd5514d76089cef5dd946871a706c5d2e73c9f2",
+  "params": {
+    "n": 6
+  },
+  "seed": 1,
+  "steps": 20,
+  "dt": 1.0,
+  "record_every": 1,
+  "status": "completed",
+  "steps_completed": 20,
+  "t": 20.0,
+  "started_at": "2026-11-02T04:21:33Z",
+  "duration_seconds": 0.094911,
+  "summary": {
+    "height": 51.50381029646518
+  },
+  "error": null,
+  "channels": {
+    "order": [
+      "agents",
+      "named",
+      "height"
+    ],
+    "items": {
+      "agents": {
+        "kind": "points"
+      },
+      "named": {
+        "kind": "points"
+      },
+      "height": {
+        "kind": "metric",
+        "group": null,
+        "unit": null
+      }
+    }
+  },
+  "frames": {
+    "count": 21,
+    "chunks": [
+      {
+        "file": "frames/000000.cxf.gz",
+        "first_step": 0,
+        "last_step": 20,
+        "frames": 21
+      }
+    ]
+  },
+  "metrics": {
+    "file": "metrics.csv",
+    "rows": 21,
+    "names": [
+      "height"
+    ]
+  },
+  "logs": {
+    "file": "logs.jsonl",
+    "entries": 4,
+    "truncated": false
+  }
+}

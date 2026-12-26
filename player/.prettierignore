@@ -1,0 +1,7 @@
+dist/
+node_modules/
+test-results/
+playwright-report/
+test/fixtures/interop/
+package-lock.json
+*.md

@@ -1,0 +1,181 @@
+{{- /* What Chaox's own components accept and reach, and what they open for the API. networkpolicy.yaml has the rest. */}}
+{{/* The cloud's metadata server hands out workload identity's credentials. */}}
+{{- define "chaox.networkPolicy.metadata" -}}
+{{- if .Values.networkPolicy.allowMetadataServer }}
+- to:
+    - ipBlock:
+        cidr: 169.254.169.254/32
+  ports:
+    - protocol: TCP
+      port: 80
+- to:
+    - ipBlock:
+        cidr: 169.254.169.252/32
+  ports:
+    - protocol: TCP
+      port: 988
+{{- end }}
+{{- end }}
+
+{{/* Object storage: the bundled MinIO, or the external store. */}}
+{{- define "chaox.networkPolicy.storage" -}}
+{{- if .Values.minio.enabled }}
+# The bundled MinIO.
+- to:
+    {{- include "chaox.networkPolicy.peer" (list . "minio") | nindent 4 }}
+  ports:
+    - protocol: TCP
+      port: 9000
+{{- else }}
+# Object storage ({{ .Values.config.storage.provider }}).
+- to:
+    {{- if .Values.networkPolicy.storageEgress }}
+    {{- tpl (toYaml .Values.networkPolicy.storageEgress) . | nindent 4 }}
+    {{- else }}
+    {{- include "chaox.networkPolicy.anywhere" . | nindent 4 }}
+    {{- end }}
+  ports:
+    - protocol: TCP
+      port: {{ include "chaox.storage.port" . }}
+{{- end }}
+{{- end }}
+
+{{/* The Kubernetes API, for the cloudrunner. */}}
+{{- define "chaox.networkPolicy.kubeApi" -}}
+{{- if .Values.networkPolicy.kubeApiServerEgress }}
+{{- tpl (toYaml .Values.networkPolicy.kubeApiServerEgress) . }}
+{{- else }}
+# The Kubernetes API server (the kubernetes Service's endpoints).
+- ports:
+    - protocol: TCP
+      port: 443
+    - protocol: TCP
+      port: 6443
+{{- end }}
+{{- end }}
+
+{{- $runner := .Values.cloudrunner.enabled }}
+{{- if .Values.networkPolicy.enabled }}
+# The API reaches object storage and the cloudrunner.
+{{ include "chaox.networkPolicy.head" (list . "backend-own") }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "chaox.componentSelectorLabels" (dict "root" . "component" "backend") | nindent 6 }}
+  policyTypes: [Egress{{ if $runner }}, Ingress{{ end }}]
+  egress:
+    {{- include "chaox.networkPolicy.storage" . | nindent 4 }}
+    {{- include "chaox.networkPolicy.metadata" . | nindent 4 }}
+    {{- if $runner }}
+    - to:
+        {{- include "chaox.networkPolicy.peer" (list . "cloudrunner") | nindent 8 }}
+      ports:
+        - protocol: TCP
+          port: 8080
+  # The cloudrunner calls back when a run has ended.
+  ingress:
+    - from:
+        {{- include "chaox.networkPolicy.peer" (list . "cloudrunner") | nindent 8 }}
+      ports:
+        - protocol: TCP
+          port: 8080
+    {{- end }}
+{{- if $runner }}
+---
+# The cloudrunner is called by the API and by run pods (on the worker port), manages Jobs through the Kubernetes API, writes
+# recordings to object storage and calls the API back.
+{{ include "chaox.networkPolicy.head" (list . "cloudrunner") }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "chaox.componentSelectorLabels" (dict "root" . "component" "cloudrunner") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- include "chaox.networkPolicy.peer" (list . "backend") | nindent 8 }}
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - podSelector:
+            matchLabels:
+              app: chaox-cloudrunner
+              component: run-job
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ include "chaox.runNamespace" . }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.cloudrunner.workerPort }}
+  egress:
+    {{- include "chaox.networkPolicy.dns" . | nindent 4 }}
+    {{- include "chaox.networkPolicy.kubeApi" . | nindent 4 }}
+    {{- include "chaox.networkPolicy.storage" . | nindent 4 }}
+    {{- include "chaox.networkPolicy.metadata" . | nindent 4 }}
+    - to:
+        {{- include "chaox.networkPolicy.peer" (list . "backend") | nindent 8 }}
+      ports:
+        - protocol: TCP
+          port: 8080
+{{- end }}
+{{- if .Values.minio.enabled }}
+---
+# The bundled MinIO reaches nothing. Run Jobs never reach it.
+{{ include "chaox.networkPolicy.head" (list . "minio") }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "chaox.componentSelectorLabels" (dict "root" . "component" "minio") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- range $component := list "backend" "cloudrunner" "create-bucket" }}
+        {{- include "chaox.networkPolicy.peer" (list $ $component) | nindent 8 }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 9000
+---
+{{ include "chaox.networkPolicy.head" (list . "create-bucket") }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "chaox.componentSelectorLabels" (dict "root" . "component" "create-bucket") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  egress:
+    {{- include "chaox.networkPolicy.dns" . | nindent 4 }}
+    {{- include "chaox.networkPolicy.storage" . | nindent 4 }}
+{{- end }}
+{{- end }}
+{{- if and $runner .Values.networkPolicy.runJobs.enabled }}
+---
+# Runs are untrusted Python: whatever networkPolicy.enabled says, their pods accept nothing and reach only the cloudrunner's
+# worker port, at its pods' addresses, so not even DNS. The cloudrunner sets these labels on every run and check pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "chaox.componentName" (list . "run-jobs") }}
+  namespace: {{ include "chaox.runNamespace" . }}
+  labels:
+    {{- include "chaox.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app: chaox-cloudrunner
+      component: run-job
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- include "chaox.componentSelectorLabels" (dict "root" . "component" "cloudrunner") | nindent 14 }}
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Release.Namespace }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.cloudrunner.workerPort }}
+    {{- with .Values.networkPolicy.runJobs.extraEgress }}
+    {{- tpl (toYaml .) $ | nindent 4 }}
+    {{- end }}
+{{- end }}

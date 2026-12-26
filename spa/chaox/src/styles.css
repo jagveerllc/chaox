@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+@import '@jagveer/design/tailwind.css';
+@import '@jagveer/design/instance.css';
+@import './accent.css';
+@source '../node_modules/@jagveer/platform/fesm2022/*.mjs';
+
+/* What only Chaox has: the code editor's colours. */
+:root {
+  /* Code editor (CodeMirror): surfaces. */
+  --code-bg: #0a0e15;
+  /* Line numbers: 4.5:1 on --code-bg and on the active line (WCAG 1.4.3). */
+  --code-gutter-fg: #77839a;
+  --code-active-line: rgb(148 163 184 / 0.06);
+  --code-selection: color-mix(in srgb, var(--accent-fg) 28%, transparent);
+  --code-fg: #e6ebf2;
+
+  /* Code editor: syntax. */
+  --code-keyword: #ff79c6;
+  --code-operator: #ff79c6;
+  --code-punctuation: #a9b4c4;
+  --code-string: #50fa7b;
+  --code-number: #bd93f9;
+  --code-function: #8be9fd;
+  --code-property: #66d9ef;
+  --code-type: #ffb86c;
+  --code-comment: #7d8bb5;
+  --code-special: #f1fa8c;
+}
+/* The same on white: 4.5:1 or more on the page of the editor and on its active line. */
+:root[data-theme='light'] {
+  --code-bg: #ffffff;
+  --code-gutter-fg: #5b6678;
+  --code-active-line: rgb(15 23 42 / 0.05);
+  --code-fg: #0f172a;
+
+  --code-keyword: #be185d;
+  --code-operator: #be185d;
+  --code-punctuation: #475569;
+  --code-string: #166534;
+  --code-number: #6d28d9;
+  --code-function: #0e7490;
+  --code-property: #036475;
+  --code-type: #9a3412;
+  --code-comment: #5b6678;
+  --code-special: #854d0e;
+}
+
+/*
+ * Code shows the characters as typed: JetBrains Mono's ligatures would draw `!=` as ≠ and `>=` as ≥, which reads
+ * as something else to people learning the API.
+ */
+code,
+kbd,
+pre,
+samp,
+.font-mono,
+.mono,
+.code,
+.cm-editor {
+  font-variant-ligatures: none;
+}

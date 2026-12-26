@@ -1,0 +1,210 @@
+{{- if .Values.minio.enabled }}
+{{- $m := .Values.minio }}
+{{- $name := include "chaox.componentName" (list . "minio") }}
+{{- $secret := include "chaox.secretName" . }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "chaox.componentLabels" (dict "root" . "component" "minio") | nindent 4 }}
+spec:
+  replicas: 1
+  serviceName: {{ $name }}-hl
+  selector:
+    matchLabels:
+      {{- include "chaox.componentSelectorLabels" (dict "root" . "component" "minio") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "chaox.componentLabels" (dict "root" . "component" "minio") | nindent 8 }}
+      annotations:
+        {{- if not .Values.secrets.existingSecret }}
+        # MinIO reads its root credentials only on start.
+        checksum/credentials: {{ printf "%s/%s" .Values.secrets.s3AccessKey .Values.secrets.s3SecretKey | sha256sum }}
+        {{- end }}
+        {{- with $m.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # uid/gid 65532 is the nonroot user of the image.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: minio
+          image: {{ $m.image }}
+          imagePullPolicy: {{ $m.imagePullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
+          args:
+            - server
+            - /data
+            - --address
+            - :9000
+            - --console-address
+            - :9001
+            - --certs-dir
+            - /tmp/certs
+          env:
+            # The root credentials are the S3 keys every Chaox component uses
+            # (secret keys s3-access-key and s3-secret-key).
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: s3-access-key
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: s3-secret-key
+            - name: MINIO_BROWSER
+              value: "off"
+            - name: HOME
+              value: /tmp
+          ports:
+            - name: s3
+              containerPort: 9000
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /minio/health/live
+              port: s3
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: s3
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          readinessProbe:
+            httpGet:
+              path: /minio/health/ready
+              port: s3
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            {{- toYaml $m.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if not $m.persistence.enabled }}
+        - name: data
+          emptyDir: {}
+        {{- else if $m.persistence.existingClaim }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ $m.persistence.existingClaim }}
+        {{- end }}
+      {{- with $m.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $m.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $m.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+  {{- if and $m.persistence.enabled (not $m.persistence.existingClaim) }}
+  # The claim outlives `helm uninstall`; delete it to drop the data.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          {{- include "chaox.componentSelectorLabels" (dict "root" . "component" "minio") | nindent 10 }}
+        {{- with $m.persistence.annotations }}
+        annotations:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+      spec:
+        accessModes:
+          {{- toYaml $m.persistence.accessModes | nindent 10 }}
+        {{- with $m.persistence.storageClass }}
+        storageClassName: {{ if eq . "-" }}""{{ else }}{{ . }}{{ end }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $m.persistence.size }}
+  {{- end }}
+---
+{{ include "chaox.service" (dict "root" . "component" "minio" "values" (merge (dict "type" "ClusterIP" "portName" "s3") $m.service)) }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-hl
+  labels:
+    {{- include "chaox.componentLabels" (dict "root" . "component" "minio") | nindent 4 }}
+spec:
+  type: ClusterIP
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - name: s3
+      port: 9000
+      targetPort: s3
+      protocol: TCP
+  selector:
+    {{- include "chaox.componentSelectorLabels" (dict "root" . "component" "minio") | nindent 4 }}
+---
+# Makes the bucket once MinIO answers. Its name is the revision's, because a finished Job can't be changed.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "chaox.componentName" (list . (printf "create-bucket-%d" .Release.Revision)) }}
+  labels:
+    {{- include "chaox.componentLabels" (dict "root" . "component" "create-bucket") | nindent 4 }}
+spec:
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        {{- include "chaox.componentLabels" (dict "root" . "component" "create-bucket") | nindent 8 }}
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      {{- include "chaox.imagePullSecrets" . | nindent 6 }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: create-bucket
+          image: {{ include "chaox.image" (dict "root" . "name" "chaox-objstore" "image" $m.bucketInit.image) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          args: ["mb", "--retry-for", "10m", "s3://$(STORAGE_BUCKET)"]
+          env:
+            {{- include "chaox.storage.env" . | nindent 12 }}
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+{{- end }}

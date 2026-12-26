@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Chaox.Api.IntegrationTests/Chaox.Api.IntegrationTests.csproj" />
+  <Project Path="Chaox.Api/Chaox.Api.csproj" />
+  <Project Path="Chaox.Application.Tests/Chaox.Application.Tests.csproj" />
+  <Project Path="Chaox.Application/Chaox.Application.csproj" />
+  <Project Path="Chaox.Domain/Chaox.Domain.csproj" />
+  <Project Path="Chaox.Infrastructure/Chaox.Infrastructure.csproj" />
+</Solution>

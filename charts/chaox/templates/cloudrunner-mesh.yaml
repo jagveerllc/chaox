@@ -1,0 +1,58 @@
+{{- if .Values.cloudrunner.meshMtls }}
+{{- if not .Values.cloudrunner.enabled }}{{ fail "cloudrunner.meshMtls requires cloudrunner.enabled" }}{{ end }}
+{{- $api := include "chaox.serviceAccountName" . }}
+{{- $runner := include "chaox.cloudrunner.serviceAccountName" . }}
+{{- if or (eq $api $runner) (eq $api "default") (eq $runner "default") }}
+{{- fail "cloudrunner.meshMtls requires distinct, dedicated API and cloudrunner service accounts" }}
+{{- end }}
+{{- /* Only the control port requires a mesh client. The sandbox's worker channel is separate. */}}
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: {{ include "chaox.componentName" (list . "runner-mtls") }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "chaox.componentSelectorLabels" (dict "root" . "component" "cloudrunner") | nindent 6 }}
+  portLevelMtls:
+    "8080":
+      mode: STRICT
+{{- range $target := list "backend" "cloudrunner" }}
+{{- $client := ternary $runner $api (eq $target "backend") }}
+{{- $name := include "chaox.componentName" (list $ (printf "%s-mtls" $target)) }}
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: {{ $name }}
+spec:
+  host: {{ printf "%s.%s.svc.%s" (include "chaox.componentName" (list $ $target)) $.Release.Namespace $.Values.clusterDomain | quote }}
+  exportTo: ["."]
+  workloadSelector:
+    matchLabels:
+      {{- include "chaox.componentSelectorLabels" (dict "root" $ "component" (ternary "cloudrunner" "backend" (eq $target "backend"))) | nindent 6 }}
+  trafficPolicy:
+    tls:
+      mode: ISTIO_MUTUAL
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ $name }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "chaox.componentSelectorLabels" (dict "root" $ "component" $target) | nindent 6 }}
+  action: DENY
+  rules:
+    - from:
+        - source:
+            notServiceAccounts: [{{ printf "%s/%s" $.Release.Namespace $client | quote }}]
+      to:
+        - operation:
+            ports: ["8080"]
+            {{- if eq $target "backend" }}
+            paths: ["/api/runs/{*}/callback", "/api/runs/{*}/llm"]
+            {{- end }}
+{{- end }}
+{{- end }}

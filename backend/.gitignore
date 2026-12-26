@@ -1,0 +1,2 @@
+# The repository root ignores appsettings.Development.json; the API's copy holds only local-dev defaults.
+!Chaox.Api/appsettings.Development.json

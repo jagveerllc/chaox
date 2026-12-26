@@ -1,0 +1,22 @@
+# Google Cloud Storage and Vertex AI as the pods' own identities, network policies on, and ServiceAccounts with names of yours.
+minio:
+  enabled: false
+config:
+  ai:
+    provider: vertex
+    projectId: example-project
+  storage:
+    provider: gcs
+    bucket: example-recordings
+cloudrunner:
+  serviceAccount:
+    name: chaox-cloudrunner-staging
+    annotations:
+      example.org/workload-identity: chaox-cloudrunner
+  jobs:
+    namespace: chaox-runs
+    serviceAccount:
+      name: chaox-run-job-staging
+networkPolicy:
+  enabled: true
+  allowMetadataServer: true

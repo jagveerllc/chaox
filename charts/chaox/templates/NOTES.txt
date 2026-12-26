@@ -1,0 +1,38 @@
+{{ include "chaox.notes" . }}
+
+AI: {{ .Values.config.ai.provider }}    Server runs: {{ ternary "on" "off" .Values.cloudrunner.enabled }}
+Storage: {{ .Values.config.storage.provider }}, bucket "{{ .Values.config.storage.bucket }}"
+{{- if .Values.minio.enabled }}
+  The bundled single-instance MinIO ({{ include "chaox.componentName" (list . "minio") }}), meant for evaluation.
+  Its PersistentVolumeClaim is kept on uninstall.
+{{- end }}
+{{- if .Values.cloudrunner.enabled }}
+{{- $j := .Values.cloudrunner.jobs }}
+
+Server runs execute untrusted Python as Kubernetes Jobs in namespace "{{ include "chaox.runNamespace" . }}"
+(runtime class: {{ $j.runtimeClassName | default "the node's default" }}).
+{{- if not $j.runtimeClassName }}
+  WARNING: run pods use the node's default container runtime. Set
+  cloudrunner.jobs.runtimeClassName to a sandboxed runtime such as gVisor
+  (GKE Sandbox: gvisor) before letting untrusted users run code.
+{{- end }}
+{{- if not .Values.networkPolicy.runJobs.enabled }}
+  WARNING: networkPolicy.runJobs.enabled is false: run pods can reach
+  anything the cluster network allows. Turn it back on unless something
+  else isolates them.
+{{- end }}
+{{- if eq (include "chaox.runNamespace" .) .Release.Namespace }}
+  A separate namespace (cloudrunner.jobs.namespace, jobNamespaces.create)
+  keeps run pods away from the release's Secrets; see docs/self-hosting.md.
+{{- end }}
+{{- if not .Values.rbac.create }}
+  rbac.create is false: bind a Role that manages batch/jobs (create, get, list,
+  watch, delete) and pods (get, list) in "{{ include "chaox.runNamespace" . }}" to ServiceAccount
+  {{ include "chaox.cloudrunner.serviceAccountName" . }}.
+{{- end }}
+{{- if and (not .Values.jobNamespaces.create) (ne (include "chaox.runNamespace" .) .Release.Namespace) }}
+  Namespace "{{ include "chaox.runNamespace" . }}" must exist (or set jobNamespaces.create=true).
+{{- end }}
+{{- end }}
+
+Documentation: https://github.com/jzingh98/chaox/tree/main/docs

@@ -1,0 +1,41 @@
+version: 2
+
+# Minor and patch updates, grouped. Major upgrades need code changes and are made by hand. NuGet libraries and image
+# digests change with each upgrade of the shared packages, for every app at once.
+
+updates:
+  - package-ecosystem: npm
+    directories: [/spa/chaox, /player, /sandbox, /runtime/scripts]
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*", "angular-eslint"]
+      npm-minor:
+        update-types: [minor, patch]
+
+  # One Go module per directory: the cloudrunner uses the shared one through a replace directive.
+  - package-ecosystem: gomod
+    directories: [/shared/go, /cloudrunner]
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      go-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: uv
+    directories: [/runtime, /cloudrunner/worker, /shared/mcp, /eval]
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      python-minor:
+        update-types: [minor, patch]

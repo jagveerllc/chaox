@@ -1,0 +1,69 @@
+# The app with stand-ins for Accounts and the AI model, for tests only:
+#
+#   docker compose -f compose.yaml -f test/e2e/compose.e2e.yaml up --build --wait
+#
+# Run `npm ci` in spa/chaox first: the stand-in for Accounts comes with its packages. test/e2e/README.md has the suites
+# that run against the stack. Paths are relative to the repository root.
+
+services:
+  # Sign-in, workspaces, plans and usage. A new username makes a new person, without a password.
+  accounts:
+    image: node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+    user: node
+    command: ["node", "/accounts/server.mjs"]
+    environment:
+      APP: chaox
+      PUBLIC_URL: http://localhost:${ACCOUNTS_PORT:-8081}
+      FEATURES: ai,cloud
+      LIMITS: >-
+        {"members":null,"simulations":null,"concurrent_cloud_runs":4,"max_run_minutes":10,"run_retention_days":null,"max_sweep_runs":100,"storage_mb":5120,"monthly_delivery_mb":2048}
+    volumes:
+      - ./spa/chaox/node_modules/@jagveer/platform/test-accounts:/accounts:ro
+    ports:
+      - "127.0.0.1:${ACCOUNTS_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/test/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # An OpenAI-compatible server that replays a scripted conversation, and answers cx.llm() in server runs.
+  ai-stub:
+    image: node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+    user: node
+    command: ["node", "/stub/ai-stub.mjs"]
+    volumes:
+      - ./test/e2e/ai-stub.mjs:/stub/ai-stub.mjs:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    depends_on:
+      accounts:
+        condition: service_healthy
+      ai-stub:
+        condition: service_healthy
+    environment:
+      Accounts__Url: http://localhost:${ACCOUNTS_PORT:-8081}
+      Accounts__ApiUrl: http://accounts:8080
+      Accounts__Issuer: http://localhost:${ACCOUNTS_PORT:-8081}
+      Accounts__MetadataAddress: http://accounts:8080/.well-known/openid-configuration
+      Accounts__ClientSecret: test-only
+      # The MCP contract tests make all their calls with one key.
+      RateLimits__Agent: "600"
+      Ai__Provider: openai
+      Ai__BaseUrl: http://ai-stub:8080/v1
+      Ai__Model: stub
+      Ai__Models__0__Id: stub-small
+      # Small caps, so that a run reaches one.
+      Ai__Llm__Enabled: "true"
+      Ai__Llm__Model: stub-small
+      Ai__Llm__MaxCallsPerRun: "40"
+      Ai__Llm__ReserveTokens: "2000"
+
+  frontend:
+    environment:
+      CSP_CONNECT_SRC: http://localhost:${ACCOUNTS_PORT:-8081}/

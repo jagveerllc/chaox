@@ -1,0 +1,3 @@
+#!/bin/sh
+# Optional: git config core.hooksPath spa/chaox/.husky (runs from the repository root).
+cd spa/chaox && npm test -- --watch=false
