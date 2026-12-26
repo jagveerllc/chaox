@@ -61,6 +61,8 @@ const FILE_TIMEOUT_MS = 120_000;
 /** A Pyodide worker. Each runs one simulation, and is `used` once user code has run in it. */
 interface Slot {
   worker: Worker;
+  /** The address of the worker's script, there until it has loaded or the worker is stopped. */
+  script: string;
   used: boolean;
   /** When it was sent the `ping` it hasn't answered yet: until it does, user code is running. */
   pingedAt?: number;
@@ -165,18 +167,18 @@ function createSlot(preload?: string): Slot {
   const workerUrl = new URL(__WORKER_FILE__, document.baseURI).href;
   // The page's origin is opaque, so a same-origin worker script URL is refused; a blob: URL inherits the
   // page's origin and CSP, and loads the real worker script from the server.
-  const blobUrl = URL.createObjectURL(
+  const script = URL.createObjectURL(
     new Blob([`importScripts(${JSON.stringify(workerUrl)});`], { type: 'text/javascript' }),
   );
-  const slot: Slot = { worker: new Worker(blobUrl, { name: 'chaox-python' }), used: false };
+  const slot: Slot = { worker: new Worker(script, { name: 'chaox-python' }), script, used: false };
   slot.worker.onmessage = (event: MessageEvent<FromWorker>) => {
-    URL.revokeObjectURL(blobUrl);
+    URL.revokeObjectURL(script);
     if (slot === current) onWorkerMessage(slot, event.data);
   };
   slot.worker.onerror = (event) => {
     event.preventDefault();
     if (slot === spare) {
-      slot.worker.terminate();
+      stopSlot(slot);
       spare = null;
     } else if (slot === current) {
       // The worker crashed (an uncaught error, out of memory): its load failed.
@@ -196,10 +198,17 @@ function createSlot(preload?: string): Slot {
   return slot;
 }
 
+function stopSlot(slot: Slot | null): void {
+  if (!slot) return;
+  slot.worker.terminate();
+  // One stopped before its first message still has it.
+  URL.revokeObjectURL(slot.script);
+}
+
 /** Stops the current run's worker wherever it is (even in a step that never returns). */
 function stopCurrent(): void {
   const loadTag = tag(current);
-  current?.worker.terminate();
+  stopSlot(current);
   current = null;
   for (let i = 0; i < exports.size; i++) {
     postToHost({ type: 'recording', files: {}, error: failure('export', 'The run was stopped'), ...loadTag });
@@ -209,7 +218,7 @@ function stopCurrent(): void {
 
 function stopWorkers(): void {
   stopCurrent();
-  spare?.worker.terminate();
+  stopSlot(spare);
   spare = null;
 }
 

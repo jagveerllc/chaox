@@ -120,17 +120,10 @@ public sealed class RecordingFiles(IObjectStorage storage, IOptions<StorageOptio
         {
             if (disposing)
             {
+                // The download ends by itself once it is canceled and nothing reads it: no thread waits for that here.
                 _stop.Cancel();
                 _pipe.Reader.Complete();
-                try
-                {
-                    _download.Wait(TimeSpan.FromSeconds(5));
-                }
-                catch (AggregateException)
-                {
-                    // The download stops with an error once nothing reads it any more.
-                }
-                _stop.Dispose();
+                _download.ContinueWith(_ => _stop.Dispose(), TaskScheduler.Default);
             }
             base.Dispose(disposing);
         }
@@ -344,10 +337,6 @@ public static class RecordingRows
             yield return record;
         }
     }
-
-    /// <summary>A CSV field: quoted when it holds a comma, a quote or a line break.</summary>
-    public static string CsvField(string value) =>
-        value.AsSpan().IndexOfAny(",\"\r\n") < 0 ? value : "\"" + value.Replace("\"", "\"\"") + "\"";
 
     /// <summary>A finite number, else null (empty, NaN, infinite, unreadable).</summary>
     public static double? Number(string text) =>

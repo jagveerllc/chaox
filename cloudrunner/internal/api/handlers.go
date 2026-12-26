@@ -9,8 +9,10 @@ import (
 	"errors"
 	"log"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/chaox/cloudrunner/internal/config"
@@ -152,6 +154,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 // writeManagerError maps the manager's errors to status codes.
 func writeManagerError(w http.ResponseWriter, what string, err error) {
 	var reqErr *runs.RequestError
+	var used *runs.CheckTimeError
 	switch {
 	case errors.As(err, &reqErr):
 		writeError(w, http.StatusBadRequest, reqErr.Msg)
@@ -159,6 +162,9 @@ func writeManagerError(w http.ResponseWriter, what string, err error) {
 		writeError(w, http.StatusConflict, "A "+what+" with this id is already running or recently finished")
 	case errors.Is(err, runs.ErrTooManyChecks):
 		writeError(w, http.StatusTooManyRequests, "Too many checks are running, try again in a moment")
+	case errors.As(err, &used):
+		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(used.Wait.Seconds()))))
+		writeErrorCode(w, http.StatusTooManyRequests, CodeCheckTimeUsed, "This person's checks used up their time, try again later")
 	case errors.Is(err, runs.ErrCheckTimeout):
 		writeError(w, http.StatusGatewayTimeout, "The check did not finish in time")
 	case errors.Is(err, runs.ErrCheckNotStarted):
@@ -262,6 +268,10 @@ func writeError(w http.ResponseWriter, status int, message string) {
 // CodeCheckNotStarted is the code of POST /check's 503 when the check's worker
 // never started: the backend tells it from the cloudrunner's other 503s.
 const CodeCheckNotStarted = "check-not-started"
+
+// CodeCheckTimeUsed is the code of POST /check's 429 when the person's checks
+// ran for CHECK_MINUTES_PER_HOUR: its other 429 has a place in a moment.
+const CodeCheckTimeUsed = "check-time-used"
 
 func writeErrorCode(w http.ResponseWriter, status int, code, message string) {
 	writeJSON(w, status, models.ErrorResponse{Error: message, Code: code})

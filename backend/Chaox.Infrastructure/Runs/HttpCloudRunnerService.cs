@@ -40,7 +40,7 @@ public sealed class HttpCloudRunnerService : ICloudRunnerService
 
     public async Task<CheckResult> CheckAsync(CheckRequest request, CancellationToken cancellationToken = default)
     {
-        var body = new JsonObject { ["checkId"] = request.CheckId.ToString(), ["source"] = request.Source };
+        var body = new JsonObject { ["checkId"] = request.CheckId.ToString(), ["personId"] = request.PersonId.ToString(), ["source"] = request.Source };
         if (request.ParamsJson is not null)
             body["params"] = JsonNode.Parse(request.ParamsJson);
         if (request.Seed is { } seed)
@@ -54,7 +54,9 @@ public sealed class HttpCloudRunnerService : ICloudRunnerService
         switch (response.StatusCode)
         {
             case HttpStatusCode.TooManyRequests:
-                throw new CheckBusyException();
+                throw ErrorCode(await ReadErrorAsync(response, cancellationToken)) == CheckTimeUsedCode
+                    ? new CheckTimeUsedException(response.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(1))
+                    : new CheckBusyException();
             case HttpStatusCode.GatewayTimeout:
                 throw new CheckTimedOutException();
             case HttpStatusCode.ServiceUnavailable:
@@ -190,6 +192,9 @@ public sealed class HttpCloudRunnerService : ICloudRunnerService
 
     /// <summary>The <c>code</c> of the cloudrunner's 503 when a check's worker never started (C10).</summary>
     internal const string CheckNotStartedCode = "check-not-started";
+
+    /// <summary>The <c>code</c> of the cloudrunner's 429 when a person's checks used up their time (C10).</summary>
+    internal const string CheckTimeUsedCode = "check-time-used";
 
     /// <summary>Sends a request; <paramref name="timeout"/> (default <c>CloudRunner:TimeoutSeconds</c>) bounds both headers and body.</summary>
     private async Task<HttpResponseMessage> SendAsync(

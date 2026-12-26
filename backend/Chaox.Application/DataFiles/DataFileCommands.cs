@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Chaox.Application.Authorization;
+using Chaox.Application.Common;
 using Chaox.Application.Storage;
 using Chaox.Domain.Simulations;
 using Chaox.Domain.Workspaces;
@@ -155,9 +156,7 @@ public static class DataUpload
     /// </summary>
     public static async Task<SpooledUpload> SpoolAsync(Stream body, long expected, long maxBytes, CancellationToken cancellationToken)
     {
-        var path = Path.Combine(Path.GetTempPath(), "chaox-data-" + Guid.NewGuid().ToString("N"));
-        var file = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 64 * 1024,
-            FileOptions.DeleteOnClose | FileOptions.Asynchronous);
+        var file = TempFile.Create();
         try
         {
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);

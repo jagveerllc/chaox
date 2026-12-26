@@ -24,12 +24,14 @@ public class CloudRunnerClientTests
         var handler = FakeHttpMessageHandler.Json(HttpStatusCode.OK,
             """{"ok":false,"problems":[{"severity":"warning","message":"w"},{"severity":"error","message":"boom","line":3}],"params":[],"extra":1}""");
         var checkId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
 
-        var result = await Client(handler).CheckAsync(new CheckRequest(checkId, "def setup(sim): pass", """{"n":3}""", 7));
+        var result = await Client(handler).CheckAsync(new CheckRequest(checkId, personId, "def setup(sim): pass", """{"n":3}""", 7));
 
         handler.Requests.Single().RequestUri!.ToString().Should().Be("http://cloudrunner:8080/check");
         using var body = JsonDocument.Parse(handler.RequestBodies.Single());
         body.RootElement.GetProperty("checkId").GetString().Should().Be(checkId.ToString());
+        body.RootElement.GetProperty("personId").GetString().Should().Be(personId.ToString());
         body.RootElement.GetProperty("source").GetString().Should().Be("def setup(sim): pass");
         body.RootElement.GetProperty("params").GetProperty("n").GetInt32().Should().Be(3);
         body.RootElement.GetProperty("seed").GetInt64().Should().Be(7);
@@ -44,10 +46,10 @@ public class CloudRunnerClientTests
     {
         var handler = FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"ok":true,"problems":[]}""");
 
-        await Client(handler).CheckAsync(new CheckRequest(Guid.NewGuid(), "x"));
+        await Client(handler).CheckAsync(new CheckRequest(Guid.NewGuid(), Guid.NewGuid(), "x"));
 
         using var body = JsonDocument.Parse(handler.RequestBodies.Single());
-        body.RootElement.EnumerateObject().Select(p => p.Name).Should().Equal("checkId", "source");
+        body.RootElement.EnumerateObject().Select(p => p.Name).Should().Equal("checkId", "personId", "source");
     }
 
     [Theory]
@@ -60,7 +62,7 @@ public class CloudRunnerClientTests
     {
         var handler = FakeHttpMessageHandler.Json(status, """{"error":"no"}""");
 
-        var thrown = await FluentActions.Awaiting(() => Client(handler).CheckAsync(new CheckRequest(Guid.NewGuid(), "x")))
+        var thrown = await FluentActions.Awaiting(() => Client(handler).CheckAsync(new CheckRequest(Guid.NewGuid(), Guid.NewGuid(), "x")))
             .Should().ThrowAsync<Exception>();
 
         thrown.Which.Should().BeOfType(exception);
@@ -71,13 +73,28 @@ public class CloudRunnerClientTests
     {
         var notStarted = FakeHttpMessageHandler.Json(HttpStatusCode.ServiceUnavailable,
             """{"error":"The check could not start in time","code":"check-not-started"}""");
-        await FluentActions.Awaiting(() => Client(notStarted).CheckAsync(new CheckRequest(Guid.NewGuid(), "x")))
+        await FluentActions.Awaiting(() => Client(notStarted).CheckAsync(new CheckRequest(Guid.NewGuid(), Guid.NewGuid(), "x")))
             .Should().ThrowAsync<CheckNotStartedException>();
 
         var draining = FakeHttpMessageHandler.Json(HttpStatusCode.ServiceUnavailable, """{"error":"The cloudrunner is shutting down"}""");
-        var thrown = await FluentActions.Awaiting(() => Client(draining).CheckAsync(new CheckRequest(Guid.NewGuid(), "x")))
+        var thrown = await FluentActions.Awaiting(() => Client(draining).CheckAsync(new CheckRequest(Guid.NewGuid(), Guid.NewGuid(), "x")))
             .Should().ThrowAsync<CloudRunnerUnavailableException>();
         thrown.Which.Reason.Should().Contain("shutting down");
+    }
+
+    [Fact]
+    public async Task Check_OfSomeoneWhoseTimeIsUsedUp_SaysWhenThereIsTimeAgain()
+    {
+        var handler = new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+        {
+            Content = new StringContent("""{"error":"This person's checks used up their time","code":"check-time-used"}""", Encoding.UTF8, "application/json"),
+            Headers = { RetryAfter = new(TimeSpan.FromSeconds(95)) }
+        });
+
+        var thrown = await FluentActions.Awaiting(() => Client(handler).CheckAsync(new CheckRequest(Guid.NewGuid(), Guid.NewGuid(), "x")))
+            .Should().ThrowAsync<CheckTimeUsedException>();
+        thrown.Which.RetryAfter.Should().Be(TimeSpan.FromSeconds(95));
+        thrown.Which.Status.Should().Be(429);
     }
 
     [Fact]
@@ -91,7 +108,7 @@ public class CloudRunnerClientTests
         }) { Delay = TimeSpan.FromSeconds(2) };
         var client = new HttpCloudRunnerService(new HttpClient(handler), Options.Create(options), NullLogger<HttpCloudRunnerService>.Instance);
 
-        (await client.CheckAsync(new CheckRequest(Guid.NewGuid(), "x"))).Ok.Should().BeTrue();
+        (await client.CheckAsync(new CheckRequest(Guid.NewGuid(), Guid.NewGuid(), "x"))).Ok.Should().BeTrue();
         var thrown = await FluentActions.Awaiting(() => client.GetRunStatusAsync(Guid.NewGuid()))
             .Should().ThrowAsync<CloudRunnerUnavailableException>();
         thrown.Which.Reason.Should().Contain("didn't answer in time");
@@ -109,7 +126,7 @@ public class CloudRunnerClientTests
         var client = new HttpCloudRunnerService(new HttpClient(handler), Options.Create(options), NullLogger<HttpCloudRunnerService>.Instance);
 
         Task Call() => operation == "check"
-            ? client.CheckAsync(new CheckRequest(Guid.NewGuid(), "x"))
+            ? client.CheckAsync(new CheckRequest(Guid.NewGuid(), Guid.NewGuid(), "x"))
             : client.GetRunStatusAsync(Guid.NewGuid());
 
         var thrown = await FluentActions.Awaiting(() => Call().WaitAsync(TimeSpan.FromSeconds(5)))
@@ -131,7 +148,7 @@ public class CloudRunnerClientTests
     {
         var handler = FakeHttpMessageHandler.Json(HttpStatusCode.OK,
             "{\"ok\":true}" + new string(' ', HttpCloudRunnerService.MaxCheckResultBytes));
-        await FluentActions.Awaiting(() => Client(handler).CheckAsync(new CheckRequest(Guid.NewGuid(), "x")))
+        await FluentActions.Awaiting(() => Client(handler).CheckAsync(new CheckRequest(Guid.NewGuid(), Guid.NewGuid(), "x")))
             .Should().ThrowAsync<CloudRunnerUnavailableException>();
     }
 
@@ -155,7 +172,7 @@ public class CloudRunnerClientTests
     {
         var handler = FakeHttpMessageHandler.Json(HttpStatusCode.OK, "[1,2]");
 
-        await FluentActions.Awaiting(() => Client(handler).CheckAsync(new CheckRequest(Guid.NewGuid(), "x")))
+        await FluentActions.Awaiting(() => Client(handler).CheckAsync(new CheckRequest(Guid.NewGuid(), Guid.NewGuid(), "x")))
             .Should().ThrowAsync<CloudRunnerUnavailableException>();
     }
 

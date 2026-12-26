@@ -81,6 +81,9 @@ type task struct {
 	limits config.Limits
 	exec   executor.Executor
 
+	// Checks only: gives their place back, once.
+	freePlace func()
+
 	// Runs only.
 	output   objstore.URI
 	callback string
@@ -138,9 +141,14 @@ type Manager struct {
 
 	uploads chan struct{} // upload slots
 
+	// Places for checks: those that run code, and those that only read it,
+	// which take a moment and never wait behind the others.
+	checkSlots *checkSlots
+	readSlots  *checkSlots
+	checkTime  *checkTime
+
 	mu       sync.Mutex
 	tasks    map[string]*task
-	checks   int
 	active   int
 	draining bool
 }
@@ -153,7 +161,9 @@ func NewManager(ctx context.Context, cfg *config.Config, runExec, checkExec exec
 		cfg: cfg, runExec: runExec, checkExec: checkExec, store: store, callback: sender,
 		ctx: ctx, now: time.Now, tasks: map[string]*task{}, uploads: make(chan struct{}, cfg.MaxConcurrentUploads),
 		PollInterval: 5 * time.Second, FastPollInterval: 250 * time.Millisecond,
-		llm: NewHTTPLLMForwarder(cfg.CallbackBaseURL, cfg.CallbackSecret),
+		llm:        NewHTTPLLMForwarder(cfg.CallbackBaseURL, cfg.CallbackSecret),
+		checkSlots: newCheckSlots(cfg.MaxConcurrentChecks), readSlots: newCheckSlots(cfg.MaxConcurrentChecks),
+		checkTime: newCheckTime(cfg.CheckTimePerHour),
 	}
 	if runExec != nil && runExec.Kind() == executor.KindProcess {
 		m.PollInterval = 250 * time.Millisecond
@@ -202,12 +212,6 @@ func (m *Manager) newTask(name, id, kind string, l config.Limits, exec executor.
 	}
 	if _, ok := m.tasks[name]; ok {
 		return nil, executor.Task{}, ErrExists
-	}
-	if kind == config.KindCheck {
-		if m.checks >= m.cfg.MaxConcurrentChecks {
-			return nil, executor.Task{}, ErrTooManyChecks
-		}
-		m.checks++
 	}
 	m.tasks[name] = t
 	m.active++
@@ -268,8 +272,8 @@ func (m *Manager) forget(t *task) {
 func (m *Manager) releaseLocked(t *task) {
 	t.releaseOnce.Do(func() {
 		m.active--
-		if t.kind == config.KindCheck {
-			m.checks--
+		if t.freePlace != nil {
+			t.freePlace()
 		}
 	})
 }
@@ -310,23 +314,42 @@ func (m *Manager) SubmitRun(ctx context.Context, req models.RunRequest) (*models
 	return &models.RunAccepted{RunID: req.RunID, Status: models.StatusQueued}, nil
 }
 
+// maxPlaceWait is how long a check may wait for a place (see checkSlots), at
+// most half the time it has to start.
+const maxPlaceWait = 30 * time.Second
+
 // Check runs a check and returns its C5 result. It waits up to
-// CheckStartTimeout for the check's worker to start (in Kubernetes:
-// scheduling, maybe a new node, the image pull; ErrCheckNotStarted after),
-// then up to CHECK_TIMEOUT_SECONDS for the result (ErrCheckTimeout): the time
-// a check's code gets never depends on how long its pod waited for a node.
+// CheckStartTimeout for a place and for the check's worker to start (in
+// Kubernetes: scheduling, maybe a new node, the image pull;
+// ErrCheckNotStarted after), then up to CHECK_TIMEOUT_SECONDS for the result
+// (ErrCheckTimeout): the time a check's code gets never depends on how long
+// its pod waited for a node.
 func (m *Manager) Check(ctx context.Context, req models.CheckRequest) (json.RawMessage, error) {
 	name, input, data, err := m.prepareCheck(req)
 	if err != nil {
 		return nil, err
 	}
 	l := m.cfg.Limits[config.KindCheck]
-	t, et, err := m.newTask(name, req.CheckID, config.KindCheck, l, m.checkExec, input, data)
-	if err != nil {
-		return nil, err
+	slots := m.readSlots
+	if !req.Static {
+		slots = m.checkSlots
+		if err := m.checkTime.allow(req.PersonID, m.now()); err != nil {
+			return nil, err
+		}
 	}
 	startTimer := time.NewTimer(m.cfg.CheckStartTimeout)
 	defer startTimer.Stop()
+	if err := slots.take(ctx, req.PersonID, min(maxPlaceWait, m.cfg.CheckStartTimeout/2)); err != nil {
+		return nil, err
+	}
+	t, et, err := m.newTask(name, req.CheckID, config.KindCheck, l, m.checkExec, input, data)
+	if err != nil {
+		slots.release(req.PersonID)
+		return nil, err
+	}
+	m.mu.Lock()
+	t.freePlace = func() { slots.release(req.PersonID) }
+	m.mu.Unlock()
 	checkTimer := time.NewTimer(m.cfg.CheckTimeout)
 	checkTimer.Stop()
 	defer checkTimer.Stop()
@@ -345,9 +368,16 @@ func (m *Manager) Check(ctx context.Context, req models.CheckRequest) (json.RawM
 
 	claimed, startC := t.claimed, startTimer.C
 	var checkC <-chan time.Time
+	var began time.Time
+	defer func() {
+		if !began.IsZero() && !req.Static {
+			m.checkTime.spend(req.PersonID, m.now().Sub(began), m.now())
+		}
+	}()
 	// The worker fetched its input: the check's own time starts.
 	begin := func() {
 		claimed, startC = nil, nil
+		began = m.now()
 		startTimer.Stop()
 		checkTimer.Reset(m.cfg.CheckTimeout)
 		checkC = checkTimer.C
@@ -710,6 +740,7 @@ func (m *Manager) janitor() {
 }
 
 func (m *Manager) evict() {
+	m.checkTime.evict(m.now())
 	retention := m.cfg.Executor.Process.Retention
 	m.mu.Lock()
 	defer m.mu.Unlock()

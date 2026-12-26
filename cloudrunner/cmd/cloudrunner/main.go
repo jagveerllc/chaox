@@ -48,9 +48,10 @@ func main() {
 	}
 	checkExec := runExec
 	if runExec.Kind() == executor.KindProcess {
-		// Checks get their own slots, so they never wait behind long runs.
+		// Checks get their own slots, so they never wait behind long runs, and
+		// as many for those that only read code.
 		settings := cfg.Executor
-		settings.Process.MaxConcurrent = cfg.MaxConcurrentChecks
+		settings.Process.MaxConcurrent = 2 * cfg.MaxConcurrentChecks
 		if checkExec, err = settings.New(os.Stderr); err != nil {
 			fatal("the executor can't start", err)
 		}

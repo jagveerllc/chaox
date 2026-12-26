@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ._results import FINAL_STATUSES, manifest_file, safe_file, verified_metric_rows
+from ._results import FINAL_STATUSES, csv_cell, manifest_file, safe_file, verified_metric_rows
 from ._sweep_search import Goal, average, round_for, tries
 from ._values import number, show
 
@@ -671,8 +671,7 @@ def best_text(spec: Spec, points: list[dict[str, Any]], param: Callable[[str, An
 
 def _text(text: str) -> str:
     """A text cell: quoted as CSV needs, with a leading ' when it would start a spreadsheet formula."""
-    if text[:1] in ("=", "+", "-", "@", "\t", "\r"):
-        text = "'" + text
+    text = csv_cell(text)
     return '"' + text.replace('"', '""') + '"' if any(c in text for c in ',"\n\r') else text
 
 

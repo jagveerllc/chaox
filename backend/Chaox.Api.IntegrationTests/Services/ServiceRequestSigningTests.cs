@@ -82,7 +82,7 @@ public class ServiceRequestSigningTests
         using var scope = factory.Services.CreateScope();
         var cloudRunner = scope.ServiceProvider.GetRequiredService<ICloudRunnerService>();
 
-        await cloudRunner.CheckAsync(new CheckRequest(Guid.NewGuid(), "def setup(sim): pass", """{"n":3}""", 7));
+        await cloudRunner.CheckAsync(new CheckRequest(Guid.NewGuid(), Guid.NewGuid(), "def setup(sim): pass", """{"n":3}""", 7));
         await cloudRunner.GetRunStatusAsync(Guid.NewGuid());
         await cloudRunner.CancelRunAsync(Guid.NewGuid());
 

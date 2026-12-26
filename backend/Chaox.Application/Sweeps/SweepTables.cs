@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Chaox.Application.Agents;
+using Chaox.Application.Common;
 using Chaox.Application.Runs;
 using Chaox.Domain.Runs;
 using Chaox.Domain.Sweeps;
@@ -368,7 +369,7 @@ public static class SweepTables
         var seen = new HashSet<string>(standard, StringComparer.Ordinal);
         string Unique(string name, string prefix)
         {
-            while (!seen.Add(Text(name))) name = prefix + name;
+            while (!seen.Add(Csv.Text(name))) name = prefix + name;
             return name;
         }
         return Line([.. standard, .. axes.Select(name => Unique(name, "param.")), .. values.Select(name => Unique(name, "value."))]);
@@ -406,23 +407,12 @@ public static class SweepTables
         // JSON's own text for a number: invariant, and the shortest that reads back to the same value.
         JsonValue v when v.GetValueKind() == JsonValueKind.Number => v.ToJsonString(),
         JsonValue v when v.GetValueKind() is JsonValueKind.True or JsonValueKind.False => v.GetValue<bool>() ? "true" : "false",
-        JsonValue v when v.TryGetValue<string>(out var text) => Text(text),
-        _ => Text(node.ToJsonString())
+        JsonValue v when v.TryGetValue<string>(out var text) => Csv.Text(text),
+        _ => Csv.Text(node.ToJsonString())
     };
 
     private static string Cell(long value) => value.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>
-    /// A text cell, quoted as RFC 4180 needs, with a leading <c>'</c> when it would start a spreadsheet formula
-    /// (<c>= + - @</c>, tab, carriage return): parameter values and column names come from the simulation's code.
-    /// </summary>
-    public static string Text(string text)
-    {
-        if (text.Length > 0 && text[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
-            text = "'" + text;
-        return text.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + text.Replace("\"", "\"\"") + "\"" : text;
-    }
-
     private static string Line(IEnumerable<string> cells, bool escaped = true) =>
-        string.Join(',', escaped ? cells.Select(Text) : cells) + "\n";
+        string.Join(',', escaped ? cells.Select(Csv.Text) : cells) + "\n";
 }

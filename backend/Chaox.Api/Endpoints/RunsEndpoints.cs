@@ -75,7 +75,7 @@ public static class RunsEndpoints
 
         simulation.MapPost("/runs/upload", UploadRunAsync)
             .RequireAuthorization()
-            .Limit("expensive", 30)
+            .Limit("run-uploads", perMinute: 30, atOnce: 2)
             .DisableAntiforgery()
             .WithName("UploadRun")
             .WithSummary("Save a run that ran in the browser: its C4 recording as multipart form fields named by their paths.")

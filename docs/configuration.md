@@ -15,7 +15,7 @@ third column, or put any setting under `config.extraAppSettings`. The cloudrunne
 | Setting | Default | Helm | Meaning |
 | --- | --- | --- | --- |
 | `App:PlayerOrigin` | the app's own address | `config.playerOrigin` | A host of its own for the page that runs simulations in the browser ([why](self-hosting.md#the-player-page-on-its-own-origin)), such as `https://player.chaox-usercontent.example`. The web server needs it too, as `PLAYER_ORIGIN` |
-| `Features:execution` | `true` | `config.features.execution` | `false` turns off server runs, checks and Chaox AI for everyone |
+| `Features:execution` | `true` | `config.features.execution` | `false` turns off server runs, checks and Chaox AI for everyone, whatever `CloudRunner:*` and `Ai:*` say |
 | `ASPNETCORE_ENVIRONMENT` | `Production` | `config.environment` | `Development` adds the API's own pages at `/swagger` |
 | `Logging:LogLevel:Default` | `Information` | `config.extraAppSettings` | How much the API logs. Leave `Microsoft.AspNetCore` as it is: at `Information` it would log signed links |
 
@@ -132,7 +132,9 @@ The cloudrunner reads environment variables without `:`. `cloudrunner.*` are Hel
 | `CHECK_TIME_LIMIT_SECONDS`, `CHECK_MEMORY_MB`, `CHECK_CPU_MILLICORES` | `10`, `512`, `1000` | `cloudrunner.jobs.limits.check` | The most a check gets |
 | `QUICK_TIME_LIMIT_SECONDS`, `QUICK_MEMORY_MB`, `QUICK_CPU_MILLICORES` | `60`, `1024`, `1000` | `cloudrunner.jobs.limits.quick` | The most a quick run gets |
 | `BATCH_TIME_LIMIT_SECONDS`, `BATCH_MEMORY_MB`, `BATCH_CPU_MILLICORES` | `3600`, `8192`, `4000` | `cloudrunner.jobs.limits.batch` | The most a batch run gets |
-| `CHECK_TIMEOUT_SECONDS`, `MAX_CONCURRENT_CHECKS` | `20`, `4` | `cloudrunner.checks.timeoutSeconds`, `maxConcurrent` | How long a started check may take, and how many go at once |
+| `CHECK_TIMEOUT_SECONDS` | `20` | `cloudrunner.checks.timeoutSeconds` | How long a started check may take |
+| `MAX_CONCURRENT_CHECKS` | `4` | `cloudrunner.checks.maxConcurrent` | How many checks go at once, at most half of them for one person. As many more may only read code. The rest wait for a place for up to 30 seconds |
+| `CHECK_MINUTES_PER_HOUR` | `10` | `cloudrunner.checks.minutesPerHour` | How long one person's checks may run in an hour, as checks aren't metered. `0` is no limit |
 | `JOB_START_ALLOWANCE_SECONDS` | `120` | `cloudrunner.jobs.startAllowanceSeconds` | The time a pod gets to start once a node has it, on top of the time limit. A check waits this long for its pod |
 | `RUN_TOKEN_TTL_SECONDS` | `300` | `cloudrunner.jobs.tokenTtlSeconds` | How long a run may still upload after that |
 | `RUN_MAX_OUTPUT_MB` | `1024` | `cloudrunner.jobs.maxOutputMb` | The largest recording |
@@ -147,7 +149,7 @@ The cloudrunner reads environment variables without `:`. `cloudrunner.*` are Hel
 | `WORKER_COMMAND` | `/opt/chaox/bin/python -I -m chaox_worker` | | What runs a simulation in the runtime image, started without a shell |
 | `PORT`, `WORKER_PORT` | `8080`, `8081` | `cloudrunner.workerPort` | The ports for the API and for runs |
 | `WORKER_BIND`, `WORKER_URL` | every address (`process`: `127.0.0.1`), from `POD_IP` | `WORKER_URL` is set by the chart | Where this process listens for runs, and how they reach it |
-| `API_MAX_CONNS`, `API_MAX_CONNS_PER_IP`, `WORKER_MAX_CONNS`, `WORKER_MAX_CONNS_PER_IP`, `MAX_CONCURRENT_UPLOADS` | `256`, `32`, `512`, `4`, `8` | | Connections and uploads at once |
+| `API_MAX_CONNS`, `API_MAX_CONNS_PER_IP`, `WORKER_MAX_CONNS`, `WORKER_MAX_CONNS_PER_IP`, `MAX_CONCURRENT_UPLOADS` | `256`, `32`, `512`, `4`, `8` | | Connections and uploads at once. The API needs more connections with many checks at once, and gets them |
 
 ## Web server
 

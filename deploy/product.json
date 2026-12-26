@@ -1,7 +1,5 @@
 {
-  "schemaVersion": 2,
   "id": "chaox",
-  "workspaceSource": "token",
   "features": [
     "ai",
     "cloud"
@@ -19,38 +17,5 @@
   "meters": [
     "chaox.ai_tokens",
     "chaox.cloud_cpu_seconds"
-  ],
-  "connectorScopes": [
-    "chaox.read",
-    "chaox.source",
-    "chaox.write",
-    "chaox.run"
-  ],
-  "resourceTypes": [
-    "assistant"
-  ],
-  "requiredServices": [
-    "api",
-    "web",
-    "database"
-  ],
-  "capabilities": {
-    "connectors": {
-      "requires": [],
-      "services": [
-        "accounts"
-      ]
-    },
-    "execution": {
-      "requires": [],
-      "services": [
-        "cloudrunner",
-        "storage"
-      ]
-    },
-    "apiKeys": {
-      "requires": [],
-      "services": []
-    }
-  }
+  ]
 }

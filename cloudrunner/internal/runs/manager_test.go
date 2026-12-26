@@ -1114,7 +1114,8 @@ func (h *harness) waitForTask(t *testing.T, name string) string {
 }
 
 func TestCheckTimeoutAndConcurrency(t *testing.T) {
-	h := newHarness(t, map[string]string{"CHECK_TIMEOUT_SECONDS": "1", "MAX_CONCURRENT_CHECKS": "1"})
+	// A check waits at most half of the time that it has to start for a place.
+	h := newHarness(t, map[string]string{"CHECK_TIMEOUT_SECONDS": "1", "MAX_CONCURRENT_CHECKS": "1", "JOB_START_ALLOWANCE_SECONDS": "1"})
 	errs := make(chan error, 2)
 	go func() {
 		_, err := h.m.Check(context.Background(), models.CheckRequest{CheckID: checkID, Source: "x"})
@@ -1187,6 +1188,48 @@ func TestCheckThatNeverStarts(t *testing.T) {
 	}
 	if len(h.exec.cancelledTasks()) != 1 {
 		t.Fatalf("the check's Job must be deleted: %v", h.exec.cancelledTasks())
+	}
+}
+
+// What one person's checks may take: their time in an hour, and places. Reading
+// code takes none of either.
+func TestOnePersonsChecks(t *testing.T) {
+	h := newHarness(t, map[string]string{"MAX_CONCURRENT_CHECKS": "1", "CHECK_MINUTES_PER_HOUR": "1", "JOB_START_ALLOWANCE_SECONDS": "30"})
+	var passed atomic.Int64
+	start := time.Now()
+	h.m.now = func() time.Time { return start.Add(time.Duration(passed.Load())) }
+	check := func(id, person string, static bool, runs time.Duration) error {
+		done := make(chan error, 1)
+		go func() {
+			_, err := h.m.Check(context.Background(), models.CheckRequest{CheckID: id, PersonID: person, Source: "x", Static: static})
+			done <- err
+		}()
+		name := "check-" + id
+		token := h.waitForTask(t, name)
+		if _, err := h.m.Input(name, token); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(20 * time.Millisecond) // until the check knows that it started
+		passed.Add(int64(runs))
+		if err := h.m.CheckResult(name, token, json.RawMessage(`{"ok":true,"problems":[]}`)); err != nil {
+			t.Fatal(err)
+		}
+		err := <-done
+		h.exec.set(name, ended(executor.StateSucceeded, "", 0, start, start))
+		return err
+	}
+	if err := check("11111111-2222-3333-4444-555555555551", "eve", false, time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	var used *CheckTimeError
+	if _, err := h.m.Check(context.Background(), models.CheckRequest{CheckID: checkID, PersonID: "eve", Source: "x"}); !errors.As(err, &used) {
+		t.Fatalf("a check after the time is used: %v", err)
+	}
+	if err := check("11111111-2222-3333-4444-555555555552", "eve", true, 0); err != nil {
+		t.Fatalf("reading code: %v", err)
+	}
+	if err := check("11111111-2222-3333-4444-555555555553", "ann", false, 0); err != nil {
+		t.Fatalf("someone else: %v", err)
 	}
 }
 

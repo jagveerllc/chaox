@@ -73,6 +73,8 @@ image, the namespace and the ServiceAccount name.
   value: {{ $c.checks.timeoutSeconds | quote }}
 - name: MAX_CONCURRENT_CHECKS
   value: {{ $c.checks.maxConcurrent | quote }}
+- name: CHECK_MINUTES_PER_HOUR
+  value: {{ $c.checks.minutesPerHour | quote }}
 {{- range $kind := list "check" "quick" "batch" }}
 {{- $l := index $j.limits $kind }}
 - name: {{ upper $kind }}_TIME_LIMIT_SECONDS

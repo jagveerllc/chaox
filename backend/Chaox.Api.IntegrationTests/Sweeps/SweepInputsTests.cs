@@ -132,6 +132,23 @@ public sealed class SweepInputsTests
     }
 
     [PostgresFact]
+    public async Task AnExportWithDataFiles_CountsAsADownload()
+    {
+        await using var factory = RunsApiTests.Factory(new FakeCloudRunner());
+        factory.Plan = TestClaims.Limited("monthly_delivery_mb", 0);
+        var client = factory.CreateClient();
+        var simulation = await client.CreateSimulationIdAsync();
+        var alone = await StartAsync(client, simulation);
+        await PutAsync(client, simulation, Original);
+        var withFiles = await StartAsync(client, simulation);
+
+        (await client.GetAsync($"/api/sweeps/{alone}/inputs.zip")).StatusCode.Should().Be(HttpStatusCode.OK, "code doesn't count");
+        var refused = await client.GetAsync($"/api/sweeps/{withFiles}/inputs.zip");
+        refused.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be("download-limit");
+    }
+
+    [PostgresFact]
     public async Task AnEmptyManifest_RemainsEmpty_AfterAnUpload()
     {
         var runner = new FakeCloudRunner();

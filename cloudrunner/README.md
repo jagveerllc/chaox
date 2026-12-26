@@ -21,7 +21,7 @@ Request and status JSON (C10) is in [docs/CONTRACTS.md](../docs/CONTRACTS.md#bac
 
 | Method | Path | |
 |---|---|---|
-| `POST` | `/check` | `{checkId, source, params?, seed?, data?}`: runs a check (import, setup, one step) and answers its C5 result. Waits up to `JOB_START_ALLOWANCE_SECONDS` (at least `CHECK_TIMEOUT_SECONDS`) for the check's worker to start (`503` with `code` `check-not-started` after), then up to `CHECK_TIMEOUT_SECONDS` (`504` after), `429` at `MAX_CONCURRENT_CHECKS`. A check that runs out of time or memory still answers a C5 result (`ok: false`, a `limit` problem) |
+| `POST` | `/check` | `{checkId, personId, source, params?, seed?, static?, data?}`: runs a check (import, setup, one step) and answers its C5 result. Waits up to `JOB_START_ALLOWANCE_SECONDS` (at least `CHECK_TIMEOUT_SECONDS`) for the check's worker to start (`503` with `code` `check-not-started` after), then up to `CHECK_TIMEOUT_SECONDS` (`504` after). `429` without a [place](#places-for-checks) in time, and with `code` `check-time-used` when the person's checks ran for `CHECK_MINUTES_PER_HOUR`. A check that runs out of time or memory still answers a C5 result (`ok: false`, a `limit` problem) |
 | `POST` | `/run` | RunRequest: `202 {runId, status: "queued"}`. `400` invalid, `409` the id exists, `503` queue full or shutting down |
 | `GET` | `/run/{runId}` | RunStatus; `404` unknown or expired |
 | `DELETE` | `/run/{runId}` | Stops the run, no callback: `200` with its final RunStatus (`canceled`, with `startedAt` and `durationSeconds` if it had started, or its end if it ended first) when this replica holds it, else `204`; `404` unknown |
@@ -53,6 +53,15 @@ worker's exit 3, for example while writing the recording) is `error`, with the e
 `code` once the simulation's code had started, below). `startedAt`, `completedAt` and
 `durationSeconds` are the run container's (or process's) own; billing is `cpuMillicores / 1000` cores for
 `durationSeconds`.
+
+### Places for checks
+
+Checks are free and anyone can start one, so they are shared out by person (`personId`, whichever workspace a check is
+for). `MAX_CONCURRENT_CHECKS` run at once, at most half of them one person's. As many more of theirs may wait for a
+place, and twice `MAX_CONCURRENT_CHECKS` of everyone's: for up to 30 s, or half of the time a check has to start if that
+is less. A place that becomes free goes to who has the fewest checks running, then to who came first. Checks that only
+read code (`static`) have as many places of their own. One person's checks may run for `CHECK_MINUTES_PER_HOUR`
+in an hour, counted from when their worker starts, and that time comes back evenly over the hour.
 
 ### How a run ends
 
@@ -169,7 +178,8 @@ had stopped it.
 | `CHECK_` / `QUICK_` / `BATCH_MEMORY_MB` | `512` / `1024` / `8192` | Kubernetes requests half and limits the full amount |
 | `CHECK_` / `QUICK_` / `BATCH_CPU_MILLICORES` | `1000` / `1000` / `4000` | Same; billed as reported in `cpuMillicores` |
 | `CHECK_TIMEOUT_SECONDS` | `20` | How long `POST /check` waits for the result once the check's worker started |
-| `MAX_CONCURRENT_CHECKS` | `4` | Checks at once; with the process executor, its own process slots |
+| `MAX_CONCURRENT_CHECKS` | `4` | Checks at once, and as many that only read code; with the process executor, their own process slots |
+| `CHECK_MINUTES_PER_HOUR` | `10` | How long one person's checks may run in an hour (`0`: no limit) |
 | `RUN_MAX_OUTPUT_MB` | `1024` | The most one run may upload |
 | `MAX_DATA_FILES`, `MAX_DATA_BYTES` | `20`, `104857600` | The most data files (C16) one check or run may get, and bytes of them together (0 to 1000; 0 to 10 GiB). Run pods' `/workspace` gets room for them on top of the recording |
 | `RUN_TOKEN_TTL_SECONDS` | `300` | How long after its deadline a task's token still works |
@@ -179,8 +189,8 @@ had stopped it.
 | `JOB_TTL_SECONDS` | `86400` | Job `ttlSecondsAfterFinished`; how long finished statuses are kept |
 | `SHUTDOWN_DRAIN_SECONDS` | Kubernetes: batch limit + allowance + token TTL; process `0` | How long a stopping cloudrunner waits for its tasks |
 | `JOB_NAMESPACE`, `JOB_IMAGE`, `JOB_IMAGE_PULL_POLICY`, `JOB_IMAGE_PULL_SECRETS`, `JOB_SERVICE_ACCOUNT` | its own namespace, (required), `IfNotPresent`, , the namespace's default | Where Jobs run, the runtime image and how it is pulled (comma-separated Secret names), and the service account of run pods |
-| `API_MAX_CONNS_PER_IP`, `API_MAX_CONNS` | `32`, `256` | Open API-port connections per remote address and in all |
-| `WORKER_MAX_CONNS_PER_IP`, `WORKER_MAX_CONNS`, `MAX_CONCURRENT_UPLOADS` | `4` (process: `2 × (PROCESS_MAX_CONCURRENCY + MAX_CONCURRENT_CHECKS) + 2`), `512`, `8` | Worker-port connections per address and in all; recording files stored at once |
+| `API_MAX_CONNS_PER_IP`, `API_MAX_CONNS` | `32`, `256`; more when `6 × MAX_CONCURRENT_CHECKS + 8` is | Open API-port connections per remote address and in all |
+| `WORKER_MAX_CONNS_PER_IP`, `WORKER_MAX_CONNS`, `MAX_CONCURRENT_UPLOADS` | `4` (process: `2 × (PROCESS_MAX_CONCURRENCY + 2 × MAX_CONCURRENT_CHECKS) + 2`), `512`, `8` | Worker-port connections per address and in all; recording files stored at once |
 | `PROCESS_MAX_CONCURRENCY`, `PROCESS_MAX_QUEUED`, `PROCESS_WORK_DIR`, `PROCESS_KILL_GRACE_SECONDS` | `2`, `100`, temp, `10` | Process executor. Tasks inherit only `PATH`, `LANG`, `LC_ALL` and `TZ` |
 | `CALLBACK_BASE_URL` | `http://backend:8080/api` | Prefix for relative `callbackUrl` values (default `/runs/{runId}/callback`); absolute ones must have its origin |
 | `CALLBACK_SECRET` | (required) | Checks the backend's signatures and signs callbacks. Never passed to tasks |

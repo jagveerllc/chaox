@@ -2,6 +2,25 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
+## Unreleased
+
+- **One person can no longer keep everybody else's code checks waiting.** The places for checks are shared: a person gets at most half of
+  them at a time, and a free place goes to whoever has the fewest checks running. The checks that run code add up to at most 10 minutes an hour
+  for each person. After that a check answers `429 check-time-used` and says when to try again. Saving and starting runs go on as before.
+- The files of a sweep (`inputs.zip`) count as a download, like the same files one by one. Uploads and these exports have a limit of how many a
+  person can have at the same time.
+- A CSV file of a run or a sweep can no longer start a formula when a spreadsheet opens it, also from `chaox mcp` on your own computer.
+- A recording that somebody stops watching no longer holds up the server while it is still being read from storage.
+- For self-hosters:
+  - `cloudrunner.checks.minutesPerHour` is the time for checks (`CHECK_MINUTES_PER_HOUR`). `0` takes the limit away. Update the API and the
+    cloudrunner together, as the chart does: until both are new, everybody shares the places of one person.
+  - `Features:execution=false` really turns off everything that asks an AI model, as the settings always said.
+  - The longest answer of the assistant is `Ai:Agent:MaxOutputTokens`. The file that comes with the app had it in the wrong place, where nothing
+    read it.
+  - The chart's notes say when the cloudrunner may reach any address on the ports of the Kubernetes API, and
+    [Self-hosting](docs/self-hosting.md) says how to close that.
+  - Files that the API sets aside while it works can be read by its own user only.
+
 ## 0.38.0 (2026-12-26)
 
 - **Source code** in the footer leads to the source of exactly the release that runs. If you host Chaox with changed code, set
