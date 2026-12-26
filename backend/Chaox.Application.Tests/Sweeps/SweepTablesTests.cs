@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Chaox.Application.Common;
 using Chaox.Application.Sweeps;
 using Chaox.Domain.Runs;
 using Chaox.Domain.Sweeps;
@@ -198,6 +199,7 @@ public sealed class SweepTablesTests
 
     [Theory]
     [InlineData("plain", "plain")]
+    [InlineData("a,b", "\"a,b\"")]
     [InlineData("a\"b", "\"a\"\"b\"")]
     [InlineData("+1", "'+1")]
     [InlineData("-x", "'-x")]
@@ -205,7 +207,7 @@ public sealed class SweepTablesTests
     [InlineData("line\nbreak", "\"line\nbreak\"")]
     public void TextCells_AreQuoted_AndFormulasDefused(string text, string cell)
     {
-        Assert.Equal(cell, SweepTables.Text(text));
+        Assert.Equal(cell, Csv.Text(text));
     }
 
     [Fact]

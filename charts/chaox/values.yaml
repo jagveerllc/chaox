@@ -493,8 +493,13 @@ cloudrunner:
     # The chart sets the API's CloudRunner:CheckTimeoutSeconds to their sum
     # plus 30 s.
     timeoutSeconds: 20
-    # Checks at once per cloudrunner pod; more get 429.
+    # Checks at once per cloudrunner pod, at most half of them for one person;
+    # as many more may only read code. The rest wait for a place for up to 30 s
+    # (429 after).
     maxConcurrent: 4
+    # How many minutes in an hour one person's checks may run (429 after).
+    # Checks aren't metered, so this is what they can cost. 0: no limit.
+    minutesPerHour: 10
   jobs:
     # Namespace for run Jobs. Empty uses the release namespace. A separate
     # namespace isolates user code from the app; see jobNamespaces.create.

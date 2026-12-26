@@ -57,14 +57,6 @@ public sealed class RecordingRowsAndErrorsTests
     }
 
     [Fact]
-    public void CsvFields_AreQuotedOnlyWhenNeeded()
-    {
-        Assert.Equal("plain", RecordingRows.CsvField("plain"));
-        Assert.Equal("\"a,b\"", RecordingRows.CsvField("a,b"));
-        Assert.Equal("\"say \"\"hi\"\"\"", RecordingRows.CsvField("say \"hi\""));
-    }
-
-    [Fact]
     public void Problems_BecomeToolErrors_WithLinksWhereAPersonCanAct()
     {
         const string upgrade = "https://account.example.com/billing?product=chaox";
@@ -95,6 +87,7 @@ public sealed class RecordingRowsAndErrorsTests
         Assert.Equal("not-found", From(new RuleException(404, "Run not found.")).Code);
         Assert.Equal("unavailable", From(new ServerRunsDisabledException()).Code);
         Assert.Equal("unavailable", From(new CheckBusyException()).Code);
+        Assert.Equal("unavailable", From(new CheckTimeUsedException(TimeSpan.FromMinutes(2))).Code);
         Assert.Equal("unavailable", From(new UsageUnavailableException()).Code);
         Assert.Equal("unavailable", From(new InvalidOperationException("internal detail")).Code);
         Assert.DoesNotContain("internal detail", From(new InvalidOperationException("internal detail")).Message);

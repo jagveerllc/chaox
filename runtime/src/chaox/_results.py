@@ -408,12 +408,17 @@ def inline_recording(directory: Path, run: dict[str, Any]) -> dict[str, str] | N
     return files
 
 
+def csv_cell(text: str) -> str:
+    """A text cell with a leading ' when it would start a spreadsheet formula: names and messages come from the code."""
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
+
+
 def csv_text(header: list[str], rows: list[list[Any]]) -> str:
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(header)
     for row in rows:
-        writer.writerow(["" if v is None else v for v in row])
+        writer.writerow(["" if v is None else csv_cell(v) if isinstance(v, str) else v for v in row])
     return out.getvalue()
 
 

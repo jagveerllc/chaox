@@ -31,6 +31,7 @@ public sealed class ExportSweepInputsQueryHandler(
     IAccessControlService access,
     IObjectStorage storage,
     DataFileObjects objects,
+    FileDownloads downloads,
     ILogger<ExportSweepInputsQueryHandler> logger
 ) : IRequestHandler<ExportSweepInputsQuery, Stream>
 {
@@ -43,20 +44,14 @@ public sealed class ExportSweepInputsQueryHandler(
         if (sweep.DataFiles.Count != 0)
             objects.RequireEnabled();
 
+        if (sweep.DataFiles.Sum(f => f.Size) is > 0 and var bytes)
+            await downloads.CountAsync(sweep.WorkspaceId, request.UserId, bytes, cancellationToken);
+
         // Finish verification before writing even the first response byte. Files can be much larger than memory.
-        var options = new FileStreamOptions
-        {
-            Mode = FileMode.CreateNew,
-            Access = FileAccess.ReadWrite,
-            Share = FileShare.None,
-            Options = FileOptions.DeleteOnClose | FileOptions.Asynchronous
-        };
-        if (!OperatingSystem.IsWindows())
-            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         FileStream? output = null;
         try
         {
-            output = new FileStream(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), options);
+            output = TempFile.Create();
             using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
             {
                 var files = sweep.DataFiles.OrderBy(f => f.Name, StringComparer.Ordinal).ToList();

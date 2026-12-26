@@ -319,4 +319,22 @@ public class CheckAndSchemaApiTests
         problem.GetProperty("code").GetString().Should().Be(code);
         problem.GetRawText().Should().NotContain("connection refused", "internals stay in the log");
     }
+
+    [PostgresFact]
+    public async Task SomeoneWhoseChecksUsedUpTheirTime_IsToldWhenThereIsTimeAgain()
+    {
+        var runner = new FakeCloudRunner { CheckResponse = _ => throw new CheckTimeUsedException(TimeSpan.FromSeconds(95)) };
+        await using var factory = RunsApiTests.Factory(runner);
+        var client = factory.CreateClient();
+        var id = await client.CreateSimulationIdAsync();
+
+        var response = await client.PostAsJsonAsync($"/api/simulations/{id}/check", new { });
+
+        response.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        response.Headers.RetryAfter!.Delta.Should().Be(TimeSpan.FromSeconds(95));
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be("check-time-used");
+        var other = await client.PostAsJsonAsync($"/api/workspaces/{await client.PersonalSlugAsync()}/check", new { source = "a = 1" });
+        other.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        runner.Checks.Select(c => c.PersonId).Distinct().Should().ContainSingle("both are the same person's").Which.Should().NotBeEmpty();
+    }
 }

@@ -159,6 +159,21 @@ public class ConfigEndpointTests
         Settings(config).GetProperty("ai").GetProperty("models").GetArrayLength().Should().Be(0);
     }
 
+    [PostgresFact]
+    public async Task WithoutExecution_ThereIsNoAiEither()
+    {
+        using var config = await GetConfigAsync(new()
+        {
+            ["Features:execution"] = "false",
+            ["Ai:Provider"] = "gemini",
+            ["Ai:ApiKey"] = "ai-secret-key",
+            ["CloudRunner:BaseUrl"] = "http://cloudrunner:8080"
+        });
+
+        Settings(config).GetProperty("ai").GetProperty("models").GetArrayLength().Should().Be(0, "it runs what it writes");
+        Settings(config).GetProperty("runs").GetProperty("onServer").GetBoolean().Should().BeFalse();
+    }
+
     private static JsonElement Settings(JsonDocument config) => config.RootElement.GetProperty("settings");
 
     private static async Task<JsonDocument> GetConfigAsync(Dictionary<string, string?> settings)

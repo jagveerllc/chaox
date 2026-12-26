@@ -36,7 +36,7 @@ public static class DataFilesEndpoints
 
         group.MapPut("/{name}", PutAsync)
             .RequireAuthorization()
-            .Limit("uploads", 60)
+            .Limit("uploads", perMinute: 60, atOnce: 4)
             .WithName("PutDataFile")
             .WithSummary("Create or replace a data file of the editable version: the raw body (any Content-Type), with Content-Length.")
             .WithDescription("413 too-large over Data:MaxFileBytes; 409 data-files-limit for Data:MaxFiles or Data:MaxTotalBytes; 411 without Content-Length.")

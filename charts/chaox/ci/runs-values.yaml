@@ -24,6 +24,8 @@ cloudrunner:
     maxDataFiles: 10
   checks:
     timeoutSeconds: 15
+    maxConcurrent: 6
+    minutesPerHour: 20
 jobNamespaces:
   create: true
   resourceQuota:

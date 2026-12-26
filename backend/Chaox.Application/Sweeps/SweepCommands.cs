@@ -90,7 +90,7 @@ public sealed class CreateSweepCommandHandler(
 
         var (source, version, ofVersion) = await CodeAsync(request, simulation, cancellationToken);
         var data = simulation is null || version is null ? [] : DataFiles.DataFileObjects.ForRun(simulation.Id, version);
-        var schema = await SchemaAsync(source, ofVersion ? version : null, data, cancellationToken);
+        var schema = await SchemaAsync(request.UserId, source, ofVersion ? version : null, data, cancellationToken);
         var spec = SweepSpec.Parse(request.Spec, schema, sweepsOptions.Value.MaxRuns, runsOptions.Value.Batch);
 
         // A preview has no schema. Integer rounding can merge *or split* values that were distinct or
@@ -182,13 +182,13 @@ public sealed class CreateSweepCommandHandler(
     /// check of the code (with the version's data files) finds. Code that doesn't load, or declares parameters the runtime refuses, can't be swept.
     /// </summary>
     private async Task<IReadOnlyList<SweepParam>> SchemaAsync(
-        string source, SimulationVersion? version, IReadOnlyList<Runs.Services.RunDataFile> data, CancellationToken cancellationToken)
+        Guid userId, string source, SimulationVersion? version, IReadOnlyList<Runs.Services.RunDataFile> data, CancellationToken cancellationToken)
     {
         if (version?.ParamsSchemaJson is { } stored)
             return SweepParam.FromSchema(JsonNode.Parse(stored));
 
         // With the simulation's files, as its runs get them: code may read them when it loads.
-        var check = await checks.CheckAsync(source, null, null, cancellationToken, data);
+        var check = await checks.CheckAsync(userId, source, null, null, cancellationToken, data);
         var blocking = new List<string>();
         if (check.Json.TryGetProperty("problems", out var problems) && problems.ValueKind == JsonValueKind.Array)
         {

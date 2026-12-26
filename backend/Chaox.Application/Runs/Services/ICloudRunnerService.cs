@@ -11,7 +11,8 @@ namespace Chaox.Application.Runs.Services;
 public interface ICloudRunnerService
 {
     /// <summary><c>POST /check</c>: load the source, run <c>setup</c> and one step, and return the C5 result.</summary>
-    /// <exception cref="CheckBusyException">The cloudrunner is running as many checks as it allows (429).</exception>
+    /// <exception cref="CheckBusyException">The cloudrunner has no place for the check in time (429).</exception>
+    /// <exception cref="CheckTimeUsedException">The person's checks used up their time (429 <c>check-time-used</c>).</exception>
     /// <exception cref="CheckTimedOutException">The check took longer than the cloudrunner allows (504).</exception>
     /// <exception cref="CloudRunnerUnavailableException">The cloudrunner failed or couldn't be reached.</exception>
     Task<CheckResult> CheckAsync(CheckRequest request, CancellationToken cancellationToken = default);
@@ -36,9 +37,10 @@ public interface ICloudRunnerService
 }
 
 /// <summary>C10 <c>POST /check</c> body. <paramref name="Data"/>: the data files the check gets (C16), none when empty.</summary>
+/// <param name="PersonId">Who asked for it: the cloudrunner shares its places and its time out by person.</param>
 /// <param name="Static">Only read the source: none of it runs (C5).</param>
 public sealed record CheckRequest(
-    Guid CheckId, string Source, string? ParamsJson = null, long? Seed = null, IReadOnlyList<RunDataFile>? Data = null,
+    Guid CheckId, Guid PersonId, string Source, string? ParamsJson = null, long? Seed = null, IReadOnlyList<RunDataFile>? Data = null,
     bool Static = false);
 
 /// <summary>

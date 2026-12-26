@@ -234,6 +234,17 @@ port: no DNS, no internet, no metadata server. `networkPolicy.runJobs.extraEgres
 | Cloudrunner | The API, run pods on the worker port | DNS, the Kubernetes API (`kubeApiServerEgress`), the bucket, the API |
 | Bundled PostgreSQL and MinIO | The API, the migration Job and, for MinIO, the cloudrunner | Nothing |
 
+The chart can't know where your cluster's Kubernetes API is, so without `networkPolicy.kubeApiServerEgress` the cloudrunner may
+reach any address on TCP 443 and 6443. Run pods never can. To close it, name the API server's address (`kubectl get endpoints
+kubernetes`):
+
+```yaml
+networkPolicy:
+  kubeApiServerEgress:
+    - to: [{ ipBlock: { cidr: 10.0.0.2/32 } }]
+      ports: [{ protocol: TCP, port: 443 }]
+```
+
 If Accounts runs in the same cluster, add a rule for its namespace and port to `networkPolicy.extraEgress`.
 
 A run belongs to the cloudrunner pod that started it. A stopping pod takes no new runs and waits for its own to end

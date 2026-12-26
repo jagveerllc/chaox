@@ -10,10 +10,12 @@ import (
 
 // CheckRequest is POST /check. Unknown fields are ignored.
 type CheckRequest struct {
-	CheckID string          `json:"checkId"`
-	Source  string          `json:"source"`
-	Params  json.RawMessage `json:"params,omitempty"`
-	Seed    *int64          `json:"seed,omitempty"`
+	CheckID string `json:"checkId"`
+	// PersonID says whose check it is: places and time are shared by person.
+	PersonID string          `json:"personId"`
+	Source   string          `json:"source"`
+	Params   json.RawMessage `json:"params,omitempty"`
+	Seed     *int64          `json:"seed,omitempty"`
 	// Static stops the check before it runs any of the code.
 	Static bool `json:"static,omitempty"`
 	// Data are the simulation version's data files (C16), if any.

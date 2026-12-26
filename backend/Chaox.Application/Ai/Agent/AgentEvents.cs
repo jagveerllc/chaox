@@ -68,6 +68,6 @@ public static class AgentDoneReasons
     /// <summary><c>Ai:Agent:TimeBudgetSeconds</c> ended the turn.</summary>
     public const string TimeBudget = "time-budget";
 
-    /// <summary>The model's last answer reached <c>Ai:MaxOutputTokens</c> and stops in the middle.</summary>
+    /// <summary>The model's last answer reached <c>Ai:Agent:MaxOutputTokens</c> and stops in the middle.</summary>
     public const string OutputLimit = "output-limit";
 }

@@ -478,9 +478,7 @@ public sealed class SweepScheduler(
     /// </summary>
     private async Task UploadAsync(string uri, SweepTable table, bool points, CancellationToken cancellationToken)
     {
-        var path = Path.Combine(Path.GetTempPath(), "chaox-sweep-" + Guid.NewGuid().ToString("N"));
-        await using var content = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 64 * 1024,
-            FileOptions.DeleteOnClose | FileOptions.Asynchronous);
+        await using var content = TempFile.Create();
         await SweepTables.WriteCsvAsync(table, points, content, cancellationToken);
         content.Position = 0;
         await storage.UploadAsync(uri, content, "text/csv; charset=utf-8", cancellationToken);

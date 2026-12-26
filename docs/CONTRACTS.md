@@ -174,10 +174,11 @@ and 5xx); a check is never sent twice.
 ### POST /check
 
 ```json
-{"checkId": "6f1c…", "source": "import chaox as cx\n…", "params": {"n": 30}, "seed": 1}
+{"checkId": "6f1c…", "personId": "0b7e…", "source": "import chaox as cx\n…", "params": {"n": 30}, "seed": 1}
 ```
 
-`checkId` is a new UUID per check; `params` and `seed` are left out when the caller gave none. `"static": true` asks for a
+`checkId` is a new UUID per check. `personId` is the id of the person who asked for it: the cloudrunner shares its places and
+its time out by person, whichever workspace the check is for. `params` and `seed` are left out when the caller gave none. `"static": true` asks for a
 [static check](#check-results-c5), and is left out otherwise. `data` (the simulation
 version's [data files](#on-the-server-the-cloudrunner-and-run-pods), `[{name, size, sha256, key}]`) is there when the
 check is of a simulation that has some.
@@ -187,7 +188,8 @@ check is of a simulation that has some.
 | `200` with a C5 result (a JSON object) | Passes it on whole to its caller. Reads `ok`, `problems` (the first `error`), `params` and, when present, `chaox` (the runtime version) |
 | `504` (the check's worker started, then passed `CHECK_TIMEOUT_SECONDS`) | Answers a failed C5 result: `{"ok": false, "problems": [{"severity": "error", "message": "The check took too long…", "phase": "limit"}], "timedOut": true}` |
 | `503` with `{"error": "…", "code": "check-not-started"}` (the worker didn't start within `JOB_START_ALLOWANCE_SECONDS`, at least `CHECK_TIMEOUT_SECONDS`: no room for its pod yet, say). The code never ran | `503` with `code` `check-not-started` and `Retry-After: 30` |
-| `429` (`MAX_CONCURRENT_CHECKS` reached) | `503` with `code` `checks-busy` and `Retry-After: 5` |
+| `429` (no place in time: `MAX_CONCURRENT_CHECKS` run, or half as many of this person) | `503` with `code` `checks-busy` and `Retry-After: 5` |
+| `429` with `{"error": "…", "code": "check-time-used"}` and `Retry-After` (this person's checks ran for `CHECK_MINUTES_PER_HOUR`) | `429` with `code` `check-time-used` and the same `Retry-After` |
 | Anything else, or no answer | `503` with `code` `cloud-runner-unavailable` |
 
 ### POST /run
@@ -890,7 +892,8 @@ because a client's inline player has no credentials.
 
 `GET /api/runs/{runId}/data` works through such a link only. `what` is `metrics` or `logs`, `names` the metric names, escaped,
 comma-separated and sorted, and `format` `csv` or `json`. The rows are read from the recording and streamed when the link is
-used, as an attachment (`metrics.csv`, `logs.json`, ...). Nothing is written. It is rate-limited like the other expensive
+used, as an attachment (`metrics.csv`, `logs.json`, ...). In CSV, a name or message that would start a spreadsheet formula
+(`= + - @`, tab, carriage return) gets a leading `'`. Nothing is written. It is rate-limited like the other expensive
 routes.
 
 ### Secret links
@@ -1080,13 +1083,13 @@ Frame contents and metric rows are not parsed. The files are stored under `runs/
 as `kind` `browser`, `origin` `web`, with `status`, `steps`, `dt`, `recordEvery`, `stepsCompleted`, `startedAtUtc`,
 `durationSeconds`, `summary`, `error` and `runtimeVersion` from `run.json`. It is subject to the workspace's
 `run_retention_days` like server runs. Without object storage the endpoint answers `404`
-`feature-disabled`.
+`feature-disabled`. A person may upload 30 a minute, two at once (`429`).
 
 ### Server checks
 
 Load a simulation, run `setup` and one step on the server, and get the C5 result: errors with line numbers, the
 parameter schema, the channels and the step time. Checks aren't metered, need no workspace feature, and are
-rate-limited per user (the `expensive` limit: 30 requests a minute across checks, run creation and uploads).
+rate-limited per user (the `expensive` limit: 30 requests a minute across checks and run creation).
 
 | Route | Body |
 |---|---|
@@ -1111,9 +1114,15 @@ result as the runtime returned it, `ok` saying whether there were errors:
 A check that runs past the cloudrunner's limit is still `200`: `{"ok": false, "problems": [{"severity": "error",
 "message": "The check took too long…", "phase": "limit"}], "timedOut": true}`. That limit counts from when the
 check started: time its pod spent waiting for a node doesn't count. `503` with `code` `checks-busy`
-(`Retry-After: 5`) when the cloudrunner is running as many checks as it allows, `check-not-started` (`Retry-After: 30`)
+(`Retry-After: 5`) when there was no place for the check within 30 seconds, `check-not-started` (`Retry-After: 30`)
 when it couldn't start the check in time (the code never ran), `cloud-runner-unavailable` when it fails or can't be
 reached, and "Server runs are disabled" without a cloudrunner.
+
+Nobody can keep other people's checks from running. One person has at most half of the cloudrunner's places at once
+(`MAX_CONCURRENT_CHECKS`), as many more of their checks wait, and a place that becomes free goes to who has the fewest
+checks running. One person's checks may run for 10 minutes in an hour (`CHECK_MINUTES_PER_HOUR`), which come back evenly
+over the hour: `429` with `code` `check-time-used` and `Retry-After` after that. Static checks have places of their own
+and don't count.
 
 When the simulation route checks the current version's saved source (no `source`, or the same text), the result's
 `params` (when it has them) become the version's `paramsSchema`, and its `chaox` (the runtime version, when the
@@ -1133,7 +1142,7 @@ read, metered, limited and kept like any run, with the sweep's origin.
 | GET | `/api/simulations/{id}/sweeps?cursor&limit` | Readers | The simulation's sweeps, newest first → `200` a [page](#pages-of-a-list) of `Sweep`; non-members see an empty list on public releases |
 | GET | `/api/workspaces/{slug}/sweeps?scratch&cursor&limit` | Members | The workspace's sweeps, newest first; `scratch=true` only its scratch sweeps → `200` a [page](#pages-of-a-list) of `Sweep` |
 | GET | `/api/sweeps/{sweepId}` | Members | → `200 Sweep` |
-| GET | `/api/sweeps/{sweepId}/inputs.zip` | Editors, not keys | Private download of verified inputs, `200 application/zip`. No signed links. `409 sweep-inputs-unverified` for an unknown manifest or code mismatch, `503` if storage is unavailable or a file cannot be verified |
+| GET | `/api/sweeps/{sweepId}/inputs.zip` | Editors, not keys | Private download of verified inputs, `200 application/zip`. No signed links. Its data files count as [downloaded](#storage). 10 a minute, one at a time. `409 sweep-inputs-unverified` for an unknown manifest or code mismatch, `503` if storage is unavailable or a file cannot be verified |
 | GET | `/api/sweeps/{sweepId}/results?format&aggregate` | Members, or anyone with a signed link | [Results](#sweep-results) |
 | POST | `/api/sweeps/{sweepId}/cancel` | Editors | No more runs start; its runs going are canceled → `200 Sweep`. A sweep that ended keeps its status (its runs still going are canceled). `503` `run-not-stopped` when a run couldn't be stopped: the sweep stays canceled; retry |
 | DELETE | `/api/sweeps/{sweepId}` | Editors | The sweep is gone for everyone at once → `204`. Its runs going are canceled, and its runs (records and recordings) and results erased, in the background, again and again until everything is gone |
@@ -1619,7 +1628,7 @@ shares one object. A version holds the manifest, `DataFile`:
   `max_data_bytes`) and `max`, and one its workspace has no [room](#storage) for `402` `limit-reached` (`storage_mb`). The body is then streamed to a temporary file while it is hashed, never reading past the
   cap: a body longer than its `Content-Length` or the cap is refused when the extra byte arrives, a shorter one when it
   ends (`400`), and nothing is stored. The limits are checked again under the data lock. Uploads are rate-limited per
-  person (60 a minute; `429`) and refused from an opaque or cross-site origin like every write
+  person (60 a minute, four at once; `429`) and refused from an opaque or cross-site origin like every write
   ([CrossSiteRequestGuard](#authentication-and-access)).
 - **Downloads** are user data: `Content-Type: application/octet-stream`, `Content-Disposition: attachment;
   filename="{name}"`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`,
@@ -2334,7 +2343,7 @@ A workspace's data files and recordings take at most its plan's `storage_mb` tog
   a class's copy with data files. Nobody knows what a server run will record, so it starts while there is any room, and a
   sweep whose next run is refused ends `partial` with that code. Things under way at the same time may pass the limit together.
 
-Data files and recording files that are sent count towards the plan's `monthly_delivery_mb`, in MiB per calendar month (UTC). Visitors
+Data files, a sweep's exported ones included, and recording files that are sent count towards the plan's `monthly_delivery_mb`, in MiB per calendar month (UTC). Visitors
 and [signed links](#signed-file-links) stop there, members at twice as much: `429` `download-limit` with `Retry-After`. A `304` sends
 nothing and doesn't count, and `metrics.parquet` counts as the CSV it is made from. Pictures, code, results of sweeps and what a run
 reads don't count. A plan without the limit has none.
@@ -2367,6 +2376,7 @@ center's pages in `links`. The codes every app has are in the shared packages' s
 | 411 | `length-required` | A data file or thumbnail without `Content-Length` | |
 | 413 | `too-large` | A data file over `Data:MaxFileBytes`, a thumbnail over 256 KiB | |
 | 413 | `recording-too-large` | An upload over `Runs:Upload:MaxMegabytes` | `maxBytes` |
+| 429 | `check-time-used` | The person's [checks](#server-checks) ran for as long as they may in an hour. With `Retry-After` | |
 
 The rest are `503` with `Retry-After`: another service couldn't do its part, nothing was left half done, and the same request
 can be sent again.
@@ -2378,7 +2388,7 @@ can be sent again.
 | `recording-not-deleted` | `DELETE /api/runs/{runId}` | Object storage couldn't delete the recording, so the run was kept |
 | `file-unavailable` | recording files | Object storage couldn't read the file |
 | `data-files-unavailable` | the data file routes, `POST /api/simulations/{id}/fork` | Object storage couldn't store, read, copy or delete a data file. Nothing was changed |
-| `checks-busy` | the check endpoints | The cloudrunner is running as many checks as it allows |
+| `checks-busy` | the check endpoints | There was no place for the check in time |
 | `check-not-started` | the check endpoints | The check couldn't start in time, so the code didn't run |
 | `cloud-runner-unavailable` | the check endpoints | The cloudrunner failed or couldn't be reached |
 

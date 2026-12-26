@@ -65,13 +65,15 @@ public static class SweepsEndpoints
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
+        // The archive is checked in a temporary file before it is sent.
         sweep.MapGet("/inputs.zip", ExportSweepInputsAsync)
             .RequireAuthorization()
-            .Limit("expensive", 30)
+            .Limit("sweep-inputs", perMinute: 10, atOnce: 1)
             .WithName("ExportSweepInputs")
             .WithSummary("Download the verified source, resolved spec and input files of this sweep. Requires edit permission.")
             .Produces(StatusCodes.Status200OK, contentType: "application/zip")
             .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
         sweep.MapPost("/cancel", CancelSweepAsync)

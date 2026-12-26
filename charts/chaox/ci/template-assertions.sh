@@ -64,7 +64,7 @@ echo "# Server runs"
 has_all "the cloudrunner starts Jobs in their namespace, in gVisor" "$runner" EXECUTOR kubernetes JOB_NAMESPACE chaox-runs JOB_RUNTIME_CLASS_NAME gvisor \
   JOB_IMAGE registry.example.org/chaox-runtime:0.1.0 JOB_SERVICE_ACCOUNT t-chaox-run-job
 has_all "...with the limits of each kind" "$runner" CHECK_TIME_LIMIT_SECONDS 8 CHECK_CPU_MILLICORES 500 QUICK_TIME_LIMIT_SECONDS 45 \
-  BATCH_MEMORY_MB 4096 BATCH_CPU_MILLICORES 2000 CHECK_TIMEOUT_SECONDS 15 MAX_DATA_FILES 10 MAX_DATA_BYTES 104857600
+  BATCH_MEMORY_MB 4096 BATCH_CPU_MILLICORES 2000 CHECK_TIMEOUT_SECONDS 15 MAX_CONCURRENT_CHECKS 6 CHECK_MINUTES_PER_HOUR 20 MAX_DATA_FILES 10 MAX_DATA_BYTES 104857600
 has_all "...which are what the API offers" "$backend" Runs__Quick__TimeLimitSeconds 45 Runs__Batch__MaxTimeLimitSeconds 1800 \
   Runs__Batch__MaxMemoryMb 4096 Runs__Batch__MaxCpuMillicores 2000 Data__MaxFiles 10 Data__MaxTotalBytes 104857600
 expect_refused "no run takes more than an hour" "timeLimitSeconds" --set cloudrunner.jobs.limits.batch.timeLimitSeconds=3601
@@ -119,6 +119,10 @@ expect_has "runs alone reach its worker port" "$(rule 2)" "component: run-job" "
 expect_lacks "...nothing else" "$(rule 2)" "app.kubernetes.io/component" "port: 8080"
 expect_same "...and nobody reaches another" "" "$(rule 3)"
 expect_has "it reaches the Kubernetes API, storage and the API" "$(doc NetworkPolicy t-chaox-cloudrunner <<<"$runs")" "port: 6443" "port: 9000" "app.kubernetes.io/component: backend"
+expect_has "...any address on that port, as an install says" "$(notes -f "$ci/runs-values.yaml")" "networkPolicy.kubeApiServerEgress"
+named='networkPolicy.kubeApiServerEgress=[{"to":[{"ipBlock":{"cidr":"10.0.0.2/32"}}],"ports":[{"protocol":"TCP","port":443}]}]'
+expect_has "...or the address you name" "$(rendered -f "$ci/runs-values.yaml" --set-json "$named" | doc NetworkPolicy t-chaox-cloudrunner)" "cidr: 10.0.0.2/32"
+expect_lacks "...which an install doesn't mention" "$(notes -f "$ci/runs-values.yaml" --set-json "$named")" "kubeApiServerEgress"
 expect_has "...and with Google Cloud Storage the metadata server" "$(doc NetworkPolicy t-chaox-cloudrunner <<<"$gcs")" "cidr: 169.254.169.254/32"
 expect_lacks "MinIO accepts no run" "$(doc NetworkPolicy t-chaox-minio <<<"$runs")" run-job namespaceSelector
 

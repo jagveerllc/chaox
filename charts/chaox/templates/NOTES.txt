@@ -21,6 +21,11 @@ Server runs execute untrusted Python as Kubernetes Jobs in namespace "{{ include
   anything the cluster network allows. Turn it back on unless something
   else isolates them.
 {{- end }}
+{{- if and .Values.networkPolicy.enabled (not .Values.networkPolicy.kubeApiServerEgress) }}
+  The cloudrunner may reach any address on TCP 443 and 6443, because its
+  NetworkPolicy doesn't know where the Kubernetes API is. Name your API
+  server in networkPolicy.kubeApiServerEgress to close that.
+{{- end }}
 {{- if eq (include "chaox.runNamespace" .) .Release.Namespace }}
   A separate namespace (cloudrunner.jobs.namespace, jobNamespaces.create)
   keeps run pods away from the release's Secrets; see docs/self-hosting.md.

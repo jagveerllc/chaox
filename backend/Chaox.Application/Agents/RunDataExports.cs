@@ -182,7 +182,7 @@ public sealed partial class RunDataExports(RecordingFiles files, ISignedLinks li
                     return (rows, true);
                 await onRow(request.Json
                     ? RunResults.LogJson(entry).ToJsonString()
-                    : $"{entry.Step},{Number(entry.T)},{entry.Level},{RecordingRows.CsvField(entry.Message)}\n", rows);
+                    : $"{entry.Step},{Number(entry.T)},{entry.Level},{Csv.Text(entry.Message)}\n", rows);
                 rows++;
             }
         }
@@ -196,7 +196,7 @@ public sealed partial class RunDataExports(RecordingFiles files, ISignedLinks li
                     return (rows, true);
                 await onRow(request.Json
                     ? new JsonObject { ["step"] = row.Step, ["t"] = row.T, ["name"] = row.Name, ["value"] = row.Value }.ToJsonString()
-                    : $"{row.StepText},{row.TText},{RecordingRows.CsvField(row.Name)},{(row.Value is null ? string.Empty : row.ValueText)}\n", rows);
+                    : $"{row.StepText},{row.TText},{Csv.Text(row.Name)},{(row.Value is null ? string.Empty : row.ValueText)}\n", rows);
                 rows++;
             }
         }

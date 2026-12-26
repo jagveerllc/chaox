@@ -452,6 +452,16 @@ async def test_run_data(tmp_path):
     assert missing_error and missing["error"]["code"] == "not-found"
 
 
+async def test_run_data_csv_starts_no_spreadsheet_formula(tmp_path):
+    code = "import chaox as cx\n\ndef setup(sim):\n    cx.log('=1+1')\n\ndef step(sim, dt):\n    cx.metric('@x', -2)\n"
+    async with connect(tmp_path) as client:
+        run, _, _ = await call(client, "run_simulation", {"code": code, "steps": 1})
+        metrics, _, _ = await call(client, "get_run_data", {"run_id": run["run_id"], "what": "metrics"})
+        logs, _, _ = await call(client, "get_run_data", {"run_id": run["run_id"], "what": "logs"})
+    assert metrics["data"].splitlines()[1].split(",")[2:] in (["'@x", "-2.0"], ["'@x", "-2"])
+    assert logs["data"].splitlines()[1].endswith(",'=1+1")
+
+
 async def test_compare_runs(tmp_path):
     async with connect(tmp_path) as client:
         a, _, _ = await call(client, "run_simulation", {"code": COUNTER, "seed": 1, "params": {"rate": 0.5}})

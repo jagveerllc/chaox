@@ -70,7 +70,7 @@ public sealed class CheckSimulationCommandHandler(
         var files = DraftRevision.FilesOf(version);
 
         var result = await checks.CheckAsync(
-            source, request.Params, request.Seed, cancellationToken,
+            request.UserId, source, request.Params, request.Seed, cancellationToken,
             request.Static ? null : DataFiles.DataFileObjects.ForRun(simulation.Id, version), request.Static);
 
         if (string.Equals(source, version.SourceCode, StringComparison.Ordinal) && !version.IsLocked && (result.Ok || !request.Static))
@@ -113,7 +113,7 @@ public sealed class CheckSourceCommandHandler(IAccessControlService access, RunC
     {
         await WorkspaceAccess.RequireMemberAsync(access, request.UserId, request.WorkspaceSlug, WorkspacePermission.EditContent, cancellationToken);
         checks.RequireEnabled();
-        return await checks.CheckAsync(request.Source, request.Params, request.Seed, cancellationToken);
+        return await checks.CheckAsync(request.UserId, request.Source, request.Params, request.Seed, cancellationToken);
     }
 }
 
@@ -132,12 +132,14 @@ public sealed class RunChecks(ICloudRunnerService cloudRunner, IOptions<CloudRun
     /// The C5 result. A check the cloudrunner timed out (its 504) comes back as a failed result with a <c>limit</c>
     /// problem, so callers handle every outcome of the code the same way.
     /// </summary>
-    /// <exception cref="CheckBusyException">Too many checks at once (503 <c>ChecksBusy</c>).</exception>
-    /// <exception cref="CloudRunnerUnavailableException">The cloudrunner failed (503 <c>CloudRunnerUnavailable</c>).</exception>
+    /// <exception cref="CheckBusyException">Too many checks at once (503 <c>checks-busy</c>).</exception>
+    /// <exception cref="CheckTimeUsedException">The person's checks used up their time (429 <c>check-time-used</c>).</exception>
+    /// <exception cref="CloudRunnerUnavailableException">The cloudrunner failed (503 <c>cloud-runner-unavailable</c>).</exception>
+    /// <param name="personId">Whose check it is: one person's checks can't take every place, nor run for hours.</param>
     /// <param name="data">The data files the check gets (C16): its simulation version's; none for source of no simulation.</param>
     /// <param name="onlyRead">Read the source without running it. One that takes too long says nothing about the code, so it throws.</param>
     public async Task<CheckResult> CheckAsync(
-        string source, JsonElement? parameters, long? seed, CancellationToken cancellationToken, IReadOnlyList<RunDataFile>? data = null,
+        Guid personId, string source, JsonElement? parameters, long? seed, CancellationToken cancellationToken, IReadOnlyList<RunDataFile>? data = null,
         bool onlyRead = false)
     {
         RequireEnabled();
@@ -145,7 +147,7 @@ public sealed class RunChecks(ICloudRunnerService cloudRunner, IOptions<CloudRun
         try
         {
             return await cloudRunner.CheckAsync(
-                new CheckRequest(Guid.NewGuid(), source, paramsJson, seed, data is { Count: > 0 } ? data : null, onlyRead), cancellationToken);
+                new CheckRequest(Guid.NewGuid(), personId, source, paramsJson, seed, data is { Count: > 0 } ? data : null, onlyRead), cancellationToken);
         }
         catch (CheckTimedOutException) when (!onlyRead)
         {

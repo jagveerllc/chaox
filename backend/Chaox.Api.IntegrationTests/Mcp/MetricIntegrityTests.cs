@@ -1,6 +1,7 @@
 using System.Text;
 using Chaox.Api.IntegrationTests.TestSupport;
 using Chaox.Application.Agents;
+using Chaox.Application.Common;
 using Chaox.Application.Sweeps;
 using Chaox.Domain.Runs;
 using FluentAssertions;
@@ -79,7 +80,7 @@ public class MetricIntegrityTests
     public async Task QuotedMetricNamesAndScientificNotationSurviveValidation()
     {
         var name = "with,quotes\" and\r\nnewlines " + string.Concat(Enumerable.Repeat("🧪", 170));
-        var csv = $"step,t,name,value\r\n1,+.5,{RecordingRows.CsvField(name)},-.34e+3\r\n";
+        var csv = $"step,t,name,value\r\n1,+.5,{Csv.Text(name)},-.34e+3\r\n";
         using var reader = new StringReader(csv);
         var section = new System.Text.Json.Nodes.JsonObject { ["rows"] = 1 };
         var rows = await RecordingRows.VerifiedMetricsAsync(reader, section, 1).ToListAsync();
@@ -101,5 +102,40 @@ public class MetricIntegrityTests
         var metrics = (await results.BuildAsync(run, null, default))["metrics"]!;
         metrics["x"]!["mean"]!.GetValue<double>().Should().Be(1e308);
         metrics["y"]!["mean"].Should().BeNull();
+    }
+
+    [PostgresFact]
+    public async Task TheCsvPeopleDownload_StartsNoSpreadsheetFormula()
+    {
+        var storage = new InMemoryObjectStorage();
+        await using var factory = McpEndpointTests.McpFactory(storage: storage);
+        using var scope = factory.Services.CreateScope();
+        var exports = scope.ServiceProvider.GetRequiredService<RunDataExports>();
+        var run = Recording(storage);
+        var prefix = $"s3://chaox/runs/{run.Id}/";
+        storage.Objects[prefix + "metrics.csv"] = ("step,t,name,value\n0,0,\"=HYPERLINK(\"\"x\"\")\",-5\n"u8.ToArray(), "text/csv");
+        storage.Objects[prefix + "logs.jsonl"] = ("""{"step":0,"t":0,"level":"info","message":"@SUM(1)"}"""u8.ToArray(), "application/jsonl");
+
+        async Task<string> Rows(bool logs) =>
+            (string)(await exports.GetAsync(run, new RunDataRequest(logs, null, 1, false, 100), default))["data"]!;
+        (await Rows(logs: false)).Should().EndWith("\n0,0,\"'=HYPERLINK(\"\"x\"\")\",-5\n");
+        (await Rows(logs: true)).Should().EndWith(",info,'@SUM(1)\n");
+    }
+
+    [PostgresFact]
+    public async Task ALargeFileThatIsNoLongerRead_KeepsNobodyWaitingForStorage()
+    {
+        var storage = new InMemoryObjectStorage();
+        await using var factory = McpEndpointTests.McpFactory(storage: storage);
+        using var scope = factory.Services.CreateScope();
+        var run = Recording(storage);
+        storage.Objects[$"s3://chaox/runs/{run.Id}/metrics.csv"] = (new byte[9 * 1024 * 1024], "text/csv");
+        var stuck = new TaskCompletionSource();
+        storage.BeforeDownload = (_, _) => stuck.Task;
+        var open = await scope.ServiceProvider.GetRequiredService<RecordingFiles>().OpenAsync(run, "metrics.csv", default);
+        var reader = await open!(default);
+
+        Task.Run(reader.Dispose).Wait(TimeSpan.FromSeconds(3)).Should().BeTrue("the download ends by itself");
+        stuck.SetResult();
     }
 }

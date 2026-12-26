@@ -35,8 +35,8 @@ public sealed class CloudRunnerUnavailableException(string message, Exception? i
 }
 
 /// <summary>
-/// The cloudrunner is running as many checks as it allows (its 429). 503 <see cref="ProblemCode"/> and a
-/// short <c>Retry-After</c>.
+/// The cloudrunner had no place for a check in time (its 429): the person's own checks, or everybody's, take what there
+/// is. 503 <see cref="ProblemCode"/> and a short <c>Retry-After</c>.
 /// </summary>
 public sealed class CheckBusyException() : TemporarilyUnavailableException(
     ProblemCode,
@@ -45,6 +45,21 @@ public sealed class CheckBusyException() : TemporarilyUnavailableException(
     retryAfter: TimeSpan.FromSeconds(5))
 {
     public const string ProblemCode = "checks-busy";
+}
+
+/// <summary>
+/// The person's checks ran for as long as the cloudrunner lets one person's in an hour (its 429 <c>check-time-used</c>).
+/// Checks aren't metered, so this is what keeps them from being used as free runs. 429 <see cref="ProblemCode"/>, with
+/// when there is time again as <c>Retry-After</c>.
+/// </summary>
+public sealed class CheckTimeUsedException : ProblemException
+{
+    public const string ProblemCode = "check-time-used";
+
+    public CheckTimeUsedException(TimeSpan wait) : base(
+        ProblemCode, 429, "Check time used",
+        "Your checks have run for as long as they can for now. Try again in a few minutes, or start a run.") =>
+        RetryAfter = wait;
 }
 
 /// <summary>

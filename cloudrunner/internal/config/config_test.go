@@ -62,7 +62,7 @@ func TestKubernetesDefaults(t *testing.T) {
 			t.Errorf("%s limits = %+v, want %+v", kind, cfg.Limits[kind], l)
 		}
 	}
-	if cfg.CheckTimeout != 20*time.Second || cfg.MaxConcurrentChecks != 4 || cfg.MaxOutputBytes != 1<<30 ||
+	if cfg.CheckTimeout != 20*time.Second || cfg.MaxConcurrentChecks != 4 || cfg.CheckTimePerHour != 10*time.Minute || cfg.MaxOutputBytes != 1<<30 ||
 		cfg.StartAllowance != 2*time.Minute || cfg.CheckStartTimeout != 2*time.Minute || cfg.TokenTTL != 5*time.Minute {
 		t.Fatalf("defaults = %+v", cfg)
 	}
@@ -101,7 +101,7 @@ func TestOverrides(t *testing.T) {
 		"JOB_TMP_SIZE_MB":          "32",
 		"RUN_MAX_OUTPUT_MB":        "100",
 		"QUICK_TIME_LIMIT_SECONDS": "30", "QUICK_MEMORY_MB": "768", "QUICK_CPU_MILLICORES": "500",
-		"CHECK_TIMEOUT_SECONDS": "15", "MAX_CONCURRENT_CHECKS": "8", "RUN_TOKEN_TTL_SECONDS": "60",
+		"CHECK_TIMEOUT_SECONDS": "15", "MAX_CONCURRENT_CHECKS": "8", "CHECK_MINUTES_PER_HOUR": "0", "RUN_TOKEN_TTL_SECONDS": "60",
 		"JOB_START_ALLOWANCE_SECONDS": "30", "SHUTDOWN_DRAIN_SECONDS": "0",
 		"MAX_DATA_FILES": "5", "MAX_DATA_BYTES": "1",
 	})))
@@ -112,7 +112,7 @@ func TestOverrides(t *testing.T) {
 		t.Fatalf("IPv6 worker URL = %s", cfg.WorkerURL)
 	}
 	if cfg.Limits[KindQuick] != (Limits{30 * time.Second, 768, 500}) || cfg.CheckTimeout != 15*time.Second ||
-		cfg.MaxConcurrentChecks != 8 || cfg.TokenTTL != time.Minute || cfg.StartAllowance != 30*time.Second ||
+		cfg.MaxConcurrentChecks != 8 || cfg.CheckTimePerHour != 0 || cfg.APIMaxConnsPerIP != 56 || cfg.TokenTTL != time.Minute || cfg.StartAllowance != 30*time.Second ||
 		cfg.ShutdownDrain != 0 || cfg.MaxOutputBytes != 100<<20 || cfg.MaxDataFiles != 5 || cfg.MaxDataBytes != 1 {
 		t.Fatalf("cfg = %+v", cfg)
 	}

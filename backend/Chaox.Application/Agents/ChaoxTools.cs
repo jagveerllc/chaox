@@ -495,7 +495,7 @@ public sealed partial class ChaoxTools(
     /// errors while it runs (setup, a step) aren't, since a draft may be saved. Nor is an error that only a missing data
     /// file caused (C16: the problem names it in <c>data_file</c>): code that reads a file when it loads is saved before
     /// the file is put. An existing simulation is checked with its data files (<paramref name="simulationId"/>). Without
-    /// server checks (no run permission, none configured, or busy) it is saved unchecked, without a schema.
+    /// server checks (no run permission, none configured, busy, or their time used up) it is saved unchecked, without a schema.
     /// </summary>
     private async Task<(JsonElement? Schema, string? Runtime)?> StaticCheckAsync(
         string code, string workspaceSlug, ToolCaller caller, CancellationToken cancellationToken, Guid? simulationId = null)
@@ -510,7 +510,7 @@ public sealed partial class ChaoxTools(
                 ? await sender.Send(new CheckSimulationCommand(caller.UserId, id, code), cancellationToken)
                 : await sender.Send(new CheckSourceCommand(caller.UserId, workspaceSlug, code), cancellationToken);
         }
-        catch (TemporarilyUnavailableException ex)
+        catch (ProblemException ex) when (ex is TemporarilyUnavailableException or CheckTimeUsedException)
         {
             logger.LogInformation("Saving without a check ({Code})", ex.Code);
             return null;

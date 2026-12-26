@@ -46,8 +46,13 @@ type Config struct {
 	// to start (a pod's scheduling, maybe a new node, the image pull) before
 	// answering 503: StartAllowance, or CheckTimeout if that is longer.
 	CheckStartTimeout time.Duration
-	// MaxConcurrentChecks: more checks at once get 429.
+	// MaxConcurrentChecks is how many checks run code at once, at most half of
+	// them for one person. As many more may only read code. The rest wait for a
+	// place, and get 429 when that takes too long.
 	MaxConcurrentChecks int
+	// CheckTimePerHour is how long one person's checks may run in an hour, 429
+	// after it. 0: no limit.
+	CheckTimePerHour time.Duration
 	// MaxOutputBytes caps what one run may upload (all its files together).
 	MaxOutputBytes int64
 	// MaxDataFiles and MaxDataBytes cap the data files (C16) one check or run
@@ -141,6 +146,7 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 		},
 		CheckTimeout:        r.Seconds("CHECK_TIMEOUT_SECONDS", 20),
 		MaxConcurrentChecks: r.Int("MAX_CONCURRENT_CHECKS", 4),
+		CheckTimePerHour:    time.Duration(r.Int("CHECK_MINUTES_PER_HOUR", 10)) * time.Minute,
 		MaxOutputBytes:      int64(r.Int("RUN_MAX_OUTPUT_MB", 1024)) << 20,
 		MaxDataFiles:        r.Int("MAX_DATA_FILES", 20),
 		MaxDataBytes:        int64(r.Int("MAX_DATA_BYTES", 100<<20)),
@@ -165,11 +171,11 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 	k.TmpSizeLimit = fmt.Sprintf("%dMi", cfg.TmpSizeMB)
 	k.WorkspaceSizeLimit = fmt.Sprintf("%dMi", cfg.MaxOutputBytes>>20+(cfg.MaxDataBytes+1<<20-1)>>20+256)
 
-	// Process tasks all connect from loopback: room for each task (runs and
-	// checks) to have two connections open.
+	// Process tasks all connect from loopback: room for each task (runs, checks
+	// and those that only read) to have two connections open.
 	perIP := 4
 	if !kube {
-		perIP = 2*(cfg.Executor.Process.MaxConcurrent+cfg.MaxConcurrentChecks) + 2
+		perIP = 2*(cfg.Executor.Process.MaxConcurrent+2*cfg.MaxConcurrentChecks) + 2
 	}
 	cfg.WorkerMaxConnsPerIP = r.Int("WORKER_MAX_CONNS_PER_IP", perIP)
 	cfg.WorkerMaxConns = r.Int("WORKER_MAX_CONNS", 512)
@@ -180,8 +186,10 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 	if cfg.MaxConcurrentUploads < 1 {
 		r.Fail("MAX_CONCURRENT_UPLOADS must be at least 1")
 	}
-	cfg.APIMaxConnsPerIP = r.Int("API_MAX_CONNS_PER_IP", 32)
-	cfg.APIMaxConns = r.Int("API_MAX_CONNS", 256)
+	// A check holds its connection while it runs or waits for a place: room for
+	// all of them (6 for each place) and for other requests.
+	cfg.APIMaxConnsPerIP = r.Int("API_MAX_CONNS_PER_IP", max(32, 6*cfg.MaxConcurrentChecks+8))
+	cfg.APIMaxConns = r.Int("API_MAX_CONNS", max(256, cfg.APIMaxConnsPerIP))
 	if cfg.APIMaxConnsPerIP < 1 || cfg.APIMaxConns < cfg.APIMaxConnsPerIP {
 		r.Fail("API_MAX_CONNS_PER_IP must be at least 1 and API_MAX_CONNS at least as large")
 	}
@@ -198,6 +206,9 @@ func LoadFrom(lookup func(string) (string, bool)) (*Config, error) {
 	}
 	if cfg.MaxConcurrentChecks < 1 {
 		r.Fail("MAX_CONCURRENT_CHECKS must be at least 1")
+	}
+	if cfg.CheckTimePerHour < 0 || cfg.CheckTimePerHour > time.Hour {
+		r.Fail("CHECK_MINUTES_PER_HOUR must be 0 (no limit) to 60")
 	}
 	if cfg.CheckTimeout <= 0 {
 		r.Fail("CHECK_TIMEOUT_SECONDS must be at least 1")

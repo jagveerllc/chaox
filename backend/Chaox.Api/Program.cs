@@ -43,6 +43,7 @@ using Jagveer.Platform.Contracts.Problems;
 using Jagveer.Platform.Runtime.Downloads;
 using Jagveer.Platform.Runtime;
 using Jagveer.Platform.Runtime.Accounts;
+using Jagveer.Platform.Runtime.Ai;
 using Jagveer.Platform.Runtime.Database;
 using Jagveer.Platform.Runtime.Email;
 using Jagveer.Platform.Runtime.Handlers;
@@ -186,6 +187,9 @@ else
 
 // Chaox AI and assistants, which share the tools
 services.AddChaoxAi(configuration);
+if (!execution)
+    // It checks and runs what it writes, and a run's own model calls need a run.
+    services.PostConfigure<AiOptions>(ai => ai.Provider = AiProvider.None);
 services.AddScoped<SimulationAgent>();
 services.AddScoped<IComputeReviewRepository, ComputeReviewRepository>();
 services.AddChaoxMcp(instance, execution);

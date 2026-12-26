@@ -36,14 +36,14 @@ public class DataFilesPostgresTests
         // as a page's requests do: each new client's token has a newer revision of the workspace, and so many changes to one
         // workspace at once are refused.
         var puts = await Task.WhenAll(Enumerable.Range(0, 10).Select(i =>
-            DataFilesApiTests.PutAsync(client, simulation, $"f{i}.csv", Encoding.UTF8.GetBytes(i % 2 == 0 ? "same\n" : $"own {i}\n"))));
+            PutAsync(client, simulation, $"f{i}.csv", Encoding.UTF8.GetBytes(i % 2 == 0 ? "same\n" : $"own {i}\n"))));
         puts.Should().OnlyContain(p => p.StatusCode == HttpStatusCode.OK);
         (await NamesAsync(client, simulation)).Should().HaveCount(10);
         storage.Objects.Should().HaveCount(6);
 
         // Uploads racing a publish: each lands in exactly one version, and the locked version is a prefix of the next.
         var racing = Enumerable.Range(0, 8)
-            .Select(i => DataFilesApiTests.PutAsync(client, simulation, $"r{i}.csv", Encoding.UTF8.GetBytes($"race {i}\n")))
+            .Select(i => PutAsync(client, simulation, $"r{i}.csv", Encoding.UTF8.GetBytes($"race {i}\n")))
             .Append(client.PostAsync($"/api/simulations/{simulation}/versions", null))
             .ToList();
         (await Task.WhenAll(racing)).Should().OnlyContain(r => r.IsSuccessStatusCode);
@@ -78,6 +78,17 @@ public class DataFilesPostgresTests
         (await factory.Database.ScalarAsync(
             $"SELECT count(*) FROM \"SimulationDataFiles\" f JOIN \"SimulationVersions\" v ON v.\"Id\" = f.\"SimulationVersionId\" " +
             $"WHERE v.\"SimulationId\" = '{simulation}'")).Should().Be(0, "the original's manifests went with it");
+    }
+
+    /// <summary>A person has four uploads at a time. The others try again, as the answer says, but sooner.</summary>
+    private static async Task<HttpResponseMessage> PutAsync(HttpClient client, Guid simulation, string name, byte[] content)
+    {
+        while (true)
+        {
+            var answer = await DataFilesApiTests.PutAsync(client, simulation, name, content);
+            if (answer.StatusCode != HttpStatusCode.TooManyRequests) return answer;
+            await Task.Delay(20);
+        }
     }
 
     [PostgresAndS3Fact]

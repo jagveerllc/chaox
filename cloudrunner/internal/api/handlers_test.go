@@ -550,6 +550,25 @@ func TestCheckNotStartedIs503(t *testing.T) {
 	}
 }
 
+// The two 429s of a check: a place is free in a moment, a person's time isn't.
+func TestCheckRefusalsThatPass(t *testing.T) {
+	for _, tc := range []struct {
+		err         error
+		code, after string
+	}{
+		{runs.ErrTooManyChecks, "", ""},
+		{&runs.CheckTimeError{Wait: 90*time.Second + time.Millisecond}, CodeCheckTimeUsed, "91"},
+	} {
+		rec := httptest.NewRecorder()
+		writeManagerError(rec, "check", tc.err)
+		var body models.ErrorResponse
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || rec.Code != http.StatusTooManyRequests ||
+			body.Code != tc.code || rec.Header().Get("Retry-After") != tc.after {
+			t.Fatalf("%v: %d %v %s", tc.err, rec.Code, rec.Header(), rec.Body)
+		}
+	}
+}
+
 func TestCancelEndToEnd(t *testing.T) {
 	e := setup(t, nil)
 	if code, _ := e.do(t, "POST", "/run", runRequest("sleep"), true); code != http.StatusAccepted {
