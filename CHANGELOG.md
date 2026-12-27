@@ -2,6 +2,11 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
+## 0.40.1 (2026-12-27)
+
+- **Connecting Gemini starts on its new page**, Customize → Connectors. The Connect page and the guide have the steps, and the
+  button opens that page.
+
 ## 0.40.0 (2026-12-27)
 
 - No cell of a run's metrics as CSV can start a formula in a spreadsheet, whatever the code of the simulation wrote as its time or value.
