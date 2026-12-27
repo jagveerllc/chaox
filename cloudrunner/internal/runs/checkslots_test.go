@@ -130,6 +130,14 @@ func TestCheckTime(t *testing.T) {
 	if c.evict(now.Add(61 * time.Minute)); len(c.used) != 0 {
 		t.Fatalf("an hour later: %+v", c.used)
 	}
+	// The highest limit: the whole hour comes back in an hour.
+	most := newCheckTime(time.Hour)
+	if used := most.usedLocked("eve", now); used != 0 {
+		t.Fatalf("someone new: %s", used)
+	}
+	if most.spend("eve", time.Minute, now); most.usedLocked("eve", now.Add(30*time.Second)) != 30*time.Second {
+		t.Fatalf("the highest limit: %+v", most.used)
+	}
 	none := newCheckTime(0)
 	none.spend("eve", time.Hour, now)
 	if err := none.allow("eve", now); err != nil {

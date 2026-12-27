@@ -196,7 +196,7 @@ public sealed partial class RunDataExports(RecordingFiles files, ISignedLinks li
                     return (rows, true);
                 await onRow(request.Json
                     ? new JsonObject { ["step"] = row.Step, ["t"] = row.T, ["name"] = row.Name, ["value"] = row.Value }.ToJsonString()
-                    : $"{row.StepText},{row.TText},{Csv.Text(row.Name)},{(row.Value is null ? string.Empty : row.ValueText)}\n", rows);
+                    : $"{row.Step},{Number(row.T)},{Csv.Text(row.Name)},{Number(row.Value)}\n", rows);
                 rows++;
             }
         }

@@ -41,7 +41,7 @@ public sealed class RecordingRowsAndErrorsTests
         Assert.Null(rows[2].Value);
         Assert.Null(rows[3].Value);
         Assert.Equal(5.0, rows[4].Value);
-        Assert.Equal("0.0", rows[0].TText);
+        Assert.Equal(0.0, rows[0].T);
     }
 
     [Fact]

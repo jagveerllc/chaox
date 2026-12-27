@@ -141,8 +141,12 @@ func newCheckTime(perHour time.Duration) *checkTime {
 // usedLocked is how much of a person's used time still counts.
 func (c *checkTime) usedLocked(person string, now time.Time) time.Duration {
 	u := c.used[person]
-	back := time.Duration(now.Sub(u.at).Hours() * float64(c.perHour))
-	return max(u.time-back, 0)
+	// Compared as a float: of someone new, who has the zero time, it is more than a Duration holds.
+	back := now.Sub(u.at).Hours() * float64(c.perHour)
+	if back >= float64(u.time) {
+		return 0
+	}
+	return u.time - time.Duration(back)
 }
 
 // allow returns a CheckTimeError when the person has no time left.

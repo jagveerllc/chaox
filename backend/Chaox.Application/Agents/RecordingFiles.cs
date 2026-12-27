@@ -88,6 +88,7 @@ public sealed class RecordingFiles(IObjectStorage storage, IOptions<StorageOptio
         private readonly CancellationTokenSource _stop;
         private readonly Task _download;
         private readonly Stream _reader;
+        private bool _disposed;
 
         public StorageStream(IObjectStorage storage, string uri, CancellationToken cancellationToken)
         {
@@ -118,8 +119,9 @@ public sealed class RecordingFiles(IObjectStorage storage, IOptions<StorageOptio
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing)
+            if (disposing && !_disposed)
             {
+                _disposed = true;
                 // The download ends by itself once it is canceled and nothing reads it: no thread waits for that here.
                 _stop.Cancel();
                 _pipe.Reader.Complete();
@@ -141,7 +143,7 @@ public sealed class RecordingFiles(IObjectStorage storage, IOptions<StorageOptio
 }
 
 /// <summary>A row of <c>metrics.csv</c> (<c>step,t,name,value</c>; the value is null when it was empty).</summary>
-public readonly record struct MetricRow(long Step, string StepText, double? T, string TText, string Name, double? Value, string ValueText);
+public readonly record struct MetricRow(long Step, double? T, string Name, double? Value);
 
 /// <summary>An entry of <c>logs.jsonl</c>.</summary>
 public sealed record LogRow(long? Step, double? T, string Level, string Message);
@@ -165,7 +167,7 @@ public static class RecordingRows
             }
             if (record.Count < 4 || !long.TryParse(record[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var step))
                 continue;
-            yield return new MetricRow(step, record[0], Number(record[1]), record[1], record[2], Number(record[3]), record[3]);
+            yield return new MetricRow(step, Number(record[1]), record[2], Number(record[3]));
         }
     }
 

@@ -113,12 +113,12 @@ public class MetricIntegrityTests
         var exports = scope.ServiceProvider.GetRequiredService<RunDataExports>();
         var run = Recording(storage);
         var prefix = $"s3://chaox/runs/{run.Id}/";
-        storage.Objects[prefix + "metrics.csv"] = ("step,t,name,value\n0,0,\"=HYPERLINK(\"\"x\"\")\",-5\n"u8.ToArray(), "text/csv");
+        storage.Objects[prefix + "metrics.csv"] = ("step,t,name,value\n0,0,\"=HYPERLINK(\"\"x\"\")\",-5\n+1,=1+1,x,@2\n"u8.ToArray(), "text/csv");
         storage.Objects[prefix + "logs.jsonl"] = ("""{"step":0,"t":0,"level":"info","message":"@SUM(1)"}"""u8.ToArray(), "application/jsonl");
 
         async Task<string> Rows(bool logs) =>
             (string)(await exports.GetAsync(run, new RunDataRequest(logs, null, 1, false, 100), default))["data"]!;
-        (await Rows(logs: false)).Should().EndWith("\n0,0,\"'=HYPERLINK(\"\"x\"\")\",-5\n");
+        (await Rows(logs: false)).Should().EndWith("\n0,0,\"'=HYPERLINK(\"\"x\"\")\",-5\n1,,x,\n");
         (await Rows(logs: true)).Should().EndWith(",info,'@SUM(1)\n");
     }
 
@@ -133,9 +133,10 @@ public class MetricIntegrityTests
         var stuck = new TaskCompletionSource();
         storage.BeforeDownload = (_, _) => stuck.Task;
         var open = await scope.ServiceProvider.GetRequiredService<RecordingFiles>().OpenAsync(run, "metrics.csv", default);
-        var reader = await open!(default);
+        var reader = (StreamReader)await open!(default);
 
         Task.Run(reader.Dispose).Wait(TimeSpan.FromSeconds(3)).Should().BeTrue("the download ends by itself");
         stuck.SetResult();
+        reader.BaseStream.Invoking(stream => stream.Dispose()).Should().NotThrow("it is closed already");
     }
 }
