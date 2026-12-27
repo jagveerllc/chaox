@@ -128,6 +128,16 @@ describe('the code editor’s help', () => {
     expect(explained(editor)).toBeNull();
   });
 
+  it('explains the call although a busy computer had no time to parse the change', () => {
+    const editor = open('import chaox as cx\ncx.log|\n');
+    // The change is made and its parse starts at 0. At the next look at the clock its time is over.
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    now.mockReturnValueOnce(0).mockReturnValueOnce(0);
+    type(editor, '(');
+    now.mockRestore();
+    expect(explained(editor)).toContain("cx.log(message, level='info')");
+  });
+
   it('explains nothing just because the cursor is in a call', () => {
     const editor = open('cx.log("hel|lo")');
     editor.dispatch({ selection: { anchor: 9 } });

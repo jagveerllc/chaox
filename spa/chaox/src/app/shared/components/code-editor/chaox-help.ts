@@ -10,7 +10,7 @@ import {
   selectedCompletion,
 } from '@codemirror/autocomplete';
 import { globalCompletion, localCompletionSource } from '@codemirror/lang-python';
-import { syntaxTree } from '@codemirror/language';
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { type EditorState, type Extension, Prec, StateEffect, StateField } from '@codemirror/state';
 import { EditorView, type Tooltip, hoverTooltip, keymap, showTooltip } from '@codemirror/view';
 import api from './chaox-api.json';
@@ -107,10 +107,17 @@ function moduleCompletions(statement: string): Completion[] {
   }));
 }
 
+/**
+ * The code's structure up to a position. After a change CodeMirror parses for 20 ms and leaves the rest for later, so
+ * on a busy computer the plain tree can end before the cursor.
+ */
+const structure = (state: EditorState, upto: number) =>
+  ensureSyntaxTree(state, upto, 100) ?? syntaxTree(state);
+
 /** The simulation's own parameters: what it passes to cx.params(), with the values it gives them. */
 function declaredParams(state: EditorState): Completion[] {
   const declared: Completion[] = [];
-  syntaxTree(state).iterate({
+  structure(state, state.doc.length).iterate({
     enter: ({ node }) => {
       if (node.name !== 'ArgList' || calledFunction(state, node) !== 'params') return;
       for (const name of node.getChildren('VariableName')) {
@@ -148,7 +155,7 @@ function calledFunction(state: EditorState, argList: SyntaxNode): string | null 
 /** The brackets around a position, from the inside out. A closed pair that ends there isn't around it. */
 function* bracketsAround(state: EditorState, pos: number): Generator<SyntaxNode> {
   for (
-    let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1);
+    let node: SyntaxNode | null = structure(state, pos).resolveInner(pos, -1);
     node;
     node = node.parent
   ) {
@@ -181,7 +188,7 @@ function argumentCompletions(state: EditorState, pos: number): Completion[] {
 /** Whether the position is in a string or a comment; the braces of an f-string hold code. */
 function inText(state: EditorState, pos: number): boolean {
   for (
-    let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1);
+    let node: SyntaxNode | null = structure(state, pos).resolveInner(pos, -1);
     node;
     node = node.parent
   ) {
