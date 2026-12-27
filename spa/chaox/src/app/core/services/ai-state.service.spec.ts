@@ -329,6 +329,20 @@ describe('AiStateService', () => {
     expect(talk('alice').state.turns()).toHaveLength(1);
   });
 
+  it('stops the running turn when the person signs out, and keeps nothing of it', async () => {
+    const { state, streams } = setup();
+    state.bind('sim-1');
+    state.send('A walk', {});
+    streams[0].next({ event: 'text', data: { delta: 'Checking' } });
+
+    await TestBed.inject(AuthService).logout();
+    TestBed.tick();
+
+    expect(streams[0].observed).toBe(false);
+    expect(state.turns()).toHaveLength(0);
+    expect(Object.keys(localStorage).filter((key) => key.includes('sim-1'))).toEqual([]);
+  });
+
   it('sends the model chosen on this device, and leaves the default to the server', () => {
     const { state, streams, requests } = setup();
     state.send('A walk', {});

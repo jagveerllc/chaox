@@ -12,7 +12,8 @@ namespace Chaox.Application.Runs;
 /// </summary>
 /// <remarks>
 /// Rows are read from the CSV as it streams in and written a row group at a time, so memory stays at one row group
-/// (<see cref="RowGroupRows"/> rows, a few MB) whatever the size of the run: C1 allows 5 million metric rows. Rows the
+/// (<see cref="RowGroupRows"/> rows, a few MB) whatever the size of the run: C1 allows 5 million metric rows. A file with
+/// a new name on each row, which no run writes, gets smaller groups (<see cref="MaxNewNameChars"/>). Rows the
 /// CSV reader doesn't understand, or without a time, are skipped, as <see cref="RecordingRows"/> does everywhere.
 /// </remarks>
 public static class MetricsParquetWriter
@@ -22,6 +23,9 @@ public static class MetricsParquetWriter
 
     /// <summary>Rows per row group: large enough for readers to scan fast, small enough to bound memory.</summary>
     public const int RowGroupRows = 100_000;
+
+    /// <summary>The characters of names not seen before that a row group holds at most.</summary>
+    private const int MaxNewNameChars = 2_000_000;
 
     private static readonly DataField<long> Step = new("step");
     private static readonly DataField<double> T = new("t");
@@ -47,6 +51,7 @@ public static class MetricsParquetWriter
         var values = new double?[rowGroupRows];
         // Metric names repeat on every row: one string per name, not one per row.
         var interned = new Dictionary<string, string>(StringComparer.Ordinal);
+        var newNameChars = 0;
         var count = 0;
         long total = 0;
 
@@ -68,6 +73,7 @@ public static class MetricsParquetWriter
                 await buffered.DrainAsync(cancellationToken);
                 total += count;
                 count = 0;
+                newNameChars = 0;
             }
 
             await foreach (var row in RecordingRows.MetricsAsync(csv, cancellationToken))
@@ -78,6 +84,7 @@ public static class MetricsParquetWriter
                 {
                     // A pathological file with endless names keeps the table from growing without bound.
                     name = row.Name;
+                    newNameChars += name.Length;
                     if (interned.Count < 4096)
                         interned[name] = name;
                 }
@@ -85,7 +92,7 @@ public static class MetricsParquetWriter
                 times[count] = t;
                 names[count] = name;
                 values[count] = row.Value;
-                if (++count == rowGroupRows)
+                if (++count == rowGroupRows || newNameChars > MaxNewNameChars)
                     await FlushAsync();
             }
             await FlushAsync();

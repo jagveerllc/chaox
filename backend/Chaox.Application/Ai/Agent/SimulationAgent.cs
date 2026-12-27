@@ -5,10 +5,12 @@ using Chaox.Application.DataFiles;
 using Chaox.Application.Entitlements;
 using Chaox.Application.Runs;
 using Chaox.Application.Runs.Commands;
+using Chaox.Application.Runs.Llm;
 using Chaox.Application.Sweeps;
 using Chaox.Application.Usage;
 using Chaox.Domain.Runs;
 using Chaox.Domain.Simulations;
+using Chaox.Domain.Usage;
 using Chaox.Domain.Users;
 using Chaox.Domain.Workspaces;
 using FluentValidation;
@@ -112,9 +114,11 @@ public sealed class SimulationAgent(
     ISender sender,
     IUsageMeter meter,
     ISimulationRepository simulations,
+    IRunLlmUsageRepository llmUsage,
     DataFileObjects dataObjects,
     AiModels models,
     IOptions<AgentOptions> agentOptions,
+    IOptions<LlmOptions> llm,
     IOptions<CloudRunnerServiceOptions> cloudRunner,
     TimeProvider time,
     ILogger<SimulationAgent> logger)
@@ -189,7 +193,8 @@ public sealed class SimulationAgent(
         var limits = Limits;
         var caller = ToolCaller.Person(user.Id, workspace.Id, RunOrigin.Ai);
         var code = string.IsNullOrWhiteSpace(context?.Code) ? null : context!.Code;
-        var toolbox = new AgentToolbox(tools, runningTools, content, can, limits, caller, context?.SimulationId, approvedSweep: request.ApprovedSweep);
+        var toolbox = new AgentToolbox(tools, runningTools, content, can, limits, caller, llmUsage, llm.Value.MaxTokensPerRun,
+            context?.SimulationId, approvedSweep: request.ApprovedSweep);
 
         // Chaox's own text is the system message; what the editor shows is data, fenced, at the start of the person's
         // new message. Roles alternate, as strict chat templates (vLLM's Mistral ones) require.

@@ -353,6 +353,30 @@ func TestDataFilesOutlastTheSmallBodyDeadline(t *testing.T) {
 	}
 }
 
+// deadlines keeps what a handler sets on its connection.
+type deadlines struct {
+	*httptest.ResponseRecorder
+	read, write time.Time
+}
+
+func (d *deadlines) SetReadDeadline(t time.Time) error  { d.read = t; return nil }
+func (d *deadlines) SetWriteDeadline(t time.Time) error { d.write = t; return nil }
+
+// An upload may take as long as its size needs at the slowest rate, and its answer comes after that: a server that
+// stops writing before would lose the answer to every large file on a slow connection.
+func TestAnUploadsAnswerHasTimeAfterItsBody(t *testing.T) {
+	ws, _ := workerServer(t)
+	for _, size := range []int64{1, 512 << 20} {
+		req := httptest.NewRequest("PUT", "/v1/tasks/run-x/files/metrics.csv", strings.NewReader("x"))
+		req.ContentLength = size
+		w := &deadlines{ResponseRecorder: httptest.NewRecorder()}
+		ws.handleUpload(w, req)
+		if left := w.write.Sub(w.read); left < time.Minute || w.write.Before(time.Now().Add(workerWriteTime-time.Second)) {
+			t.Errorf("%d bytes: the body may take until %s, the answer until %s", size, w.read, w.write)
+		}
+	}
+}
+
 // The data route reads nothing and answers 401 without a task's token.
 func TestDataRouteNeedsTheTasksToken(t *testing.T) {
 	ws, _ := workerServer(t)

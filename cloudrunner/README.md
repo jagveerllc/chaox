@@ -157,7 +157,8 @@ directory descriptors taken before the simulation started, with `O_NOFOLLOW`, ac
 (`fstat`) at their size then, so a simulation can't swap a recording file for a link to a secret. Exit codes follow the chaox CLI: 0
 completed or time_limit, 1 failed, 2 parameters refused, 3 internal error. With the process executor it also
 caps the child's address space at the run's memory (`RLIMIT_AS`). The child starts a separate session,
-sets limits before running user code, and the worker kills its process group before uploading the recording. SIGTERM or SIGINT stops it (the Job was deleted,
+sets limits before running user code, and the worker kills its process group and every other process it left behind, also one
+in a session of its own, before uploading the recording. SIGTERM or SIGINT stops it (the Job was deleted,
 the run cancelled); on Linux it takes them with `sigwaitinfo` and ignores one the simulation sent (the sender is
 neither outside the container, pid 0, nor its parent, the process executor), since the simulation runs as the same
 user and in Kubernetes the worker is its container's PID 1: otherwise its code could end its run as if the platform

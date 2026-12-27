@@ -866,9 +866,12 @@ takes a partial file for a whole one.
 Access, [signed links](#signed-file-links) (a link signs `metrics.parquet`; one for `metrics.csv` doesn't serve it)
 and headers are those of the [recording files](#recording-files), with `Content-Type:
 application/vnd.apache.parquet` and `filename="metrics.parquet"`. A run without a recording or without
-`metrics.csv` is `404`, and a storage failure is `503`. Converting costs work, so the route has the `expensive` rate
-limit (30 requests a minute per person, or per address without sign-in; more get `429`). `get_run_data` stays CSV
-and JSON.
+`metrics.csv` is `404`, and a storage failure is `503`. Converting costs work, so this route and the
+[signed data links](#signed-file-links) together take 30 requests a minute and two at once per person, or per address
+without sign-in; more get `429`. `get_run_data` stays CSV and JSON.
+
+Both skip what no run writes: a row with a field of more than 65,536 characters or a name of more than 200, and a line of
+the log of more than 65,536. A log message is cut to 2,000 characters.
 
 ### Signed file links
 
@@ -896,8 +899,8 @@ because a client's inline player has no credentials.
 `GET /api/runs/{runId}/data` works through such a link only. `what` is `metrics` or `logs`, `names` the metric names, escaped,
 comma-separated and sorted, and `format` `csv` or `json`. The rows are read from the recording and streamed when the link is
 used, as an attachment (`metrics.csv`, `logs.json`, ...). In CSV, a name or message that would start a spreadsheet formula
-(`= + - @`, tab, carriage return) gets a leading `'`. Nothing is written. It is rate-limited like the other expensive
-routes.
+(`= + - @`, tab, carriage return) gets a leading `'`. Nothing is written. It shares its rate limit with
+`metrics.parquet`.
 
 ### Secret links
 
@@ -2136,6 +2139,8 @@ whole. Without checks the model is told it can't verify its code.
   cap aren't made: their result is a `limit-reached` error that says why.
 - At most `Ai:Agent:MaxSweepRuns` runs from the turn's sweeps together (see `sweep` above). Sweeps outlive a turn that
   finishes, so this bounds what text the model reads (a fork's code, a data file) can make one turn spend.
+- Once the turn's test runs have used as many `ai_tokens` as one run may (`Ai:Llm:MaxTokensPerRun`, C18), `run_simulation`
+  starts no more of them and answers `limit-reached`. Sweeps don't count: the person approves each.
 - The last model call is told it is the last, and only its `propose_code` is made (other tools' results would never
   be read).
 - `check_simulation`, `run_simulation`, `sweep`, `get_run_data`, `inspect_metric` and `compare_runs` take from the person's 30 a minute for

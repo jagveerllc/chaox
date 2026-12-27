@@ -20,6 +20,11 @@ SRC = HERE.parent / "src"
 FAKE_CHAOX = HERE / "fake_chaox"
 
 
+def _refuse(constant: str) -> None:
+    """A NaN isn't JSON to the cloudrunner."""
+    raise ValueError(constant)
+
+
 class FakeRunner:
     """The cloudrunner's worker API, recording what the worker sends."""
 
@@ -94,7 +99,12 @@ class FakeRunner:
                 elif what == "check-result":
                     runner.check_result = json.loads(body)
                 elif what == "finish":
-                    runner.finish = json.loads(body)
+                    if len(body) > 64 << 10:
+                        return self._reply(413, b'{"error":"body too large"}')
+                    try:
+                        runner.finish = json.loads(body, parse_constant=_refuse)
+                    except ValueError:
+                        return self._reply(400, b'{"error":"invalid JSON body"}')
                 elif what == "llm":
                     runner.llm_bodies.append(json.loads(body))
                     status, answer = runner.llm_answer(json.loads(body))

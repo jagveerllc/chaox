@@ -124,6 +124,18 @@ public sealed class MetricsParquetWriterTests
     }
 
     [Fact]
+    public async Task ANewNameOnEachRow_MakesSmallerRowGroups()
+    {
+        var csv = "step,t,name,value\n" + string.Concat(Enumerable.Range(0, 25_000).Select(i => $"{i},{i},{i.ToString().PadLeft(200, 'n')},{i}\n"));
+
+        var (rows, reader) = await ReadAsync(await WriteAsync(csv));
+
+        Assert.Equal(3, reader.RowGroupCount);
+        Assert.Equal(25_000, rows.Count);
+        Assert.Equal("24999".PadLeft(200, 'n'), rows[^1].Name);
+    }
+
+    [Fact]
     public async Task AMillionRows_StreamThrough_ARowGroupAtATime()
     {
         const int total = 1_000_000;

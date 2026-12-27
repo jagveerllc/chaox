@@ -28,6 +28,8 @@ const (
 	workerHeaderTime = 5 * time.Second
 	uploadBaseTime   = 30 * time.Second
 	uploadMinRate    = 256 << 10
+	// For an answer: longer than the slowest body of 64 MiB takes. A larger upload sets its own.
+	workerWriteTime = uploadBaseTime + (64<<20/uploadMinRate)*time.Second + time.Minute
 )
 
 // smallBodyTime is a var so tests can shorten it.
@@ -82,10 +84,8 @@ func (s *WorkerServer) Server() *http.Server {
 		Handler:           s.Handler(),
 		ReadHeaderTimeout: workerHeaderTime,
 		MaxHeaderBytes:    8 << 10, // a worker sends a token and a few headers
-		// Longer than the slowest upload the read deadlines allow (64 MiB at
-		// uploadMinRate), so its answer still goes out.
-		WriteTimeout: uploadBaseTime + (64<<20/uploadMinRate)*time.Second + time.Minute,
-		IdleTimeout:  30 * time.Second,
+		WriteTimeout:      workerWriteTime,
+		IdleTimeout:       30 * time.Second,
 	}
 }
 
@@ -197,7 +197,10 @@ func (s *WorkerServer) handleUpload(w http.ResponseWriter, r *http.Request) {
 	// the upload has a slot.
 	rc := http.NewResponseController(w)
 	allow := func() {
-		_ = rc.SetReadDeadline(time.Now().Add(uploadBaseTime + time.Duration(r.ContentLength/uploadMinRate)*time.Second))
+		forBody := uploadBaseTime + time.Duration(r.ContentLength/uploadMinRate)*time.Second
+		_ = rc.SetReadDeadline(time.Now().Add(forBody))
+		// The answer comes after the whole body, and after storage took it.
+		_ = rc.SetWriteDeadline(time.Now().Add(max(forBody+time.Minute, workerWriteTime)))
 	}
 	allow()
 	body := http.MaxBytesReader(w, r.Body, r.ContentLength)

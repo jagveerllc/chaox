@@ -3,7 +3,8 @@
 The first word of the source picks the behaviour: ``ok`` runs, ``params`` and ``load`` raise SimulationError,
 ``hang`` never returns, ``kill`` dies from SIGKILL, ``exit`` calls sys.exit(0) mid-run, ``exitcode N`` calls
 os._exit(N) mid-run, ``signal N`` sends itself signal N mid-run, ``stopworker`` sends the worker SIGTERM and
-SIGINT mid-run and goes on, ``big`` records a lot,
+SIGINT mid-run and goes on, ``leave`` starts two processes that outlive it, one of them in a session of its own,
+``big`` records a lot, ``error nan|huge|deep`` writes an error of its own that can't be passed on,
 ``llm`` asks the run's LLM provider (the worker's bridge) the source's other words and records the answers. Every run
 and check records what it sees of its ``data_dir`` (C16).
 """
@@ -164,6 +165,10 @@ def _run(source, params, seed, steps, dt, max_frames, time_limit, limits, filena
         return result
     if mode == "load":
         raise SimulationError("load", "SyntaxError: invalid syntax")
+    if mode == "error":  # the simulation runs in the process that writes the outcome, so it can write it too
+        message = {"nan": "NaN", "huge": f'"{"x" * 100_000}"', "deep": "[" * 100_000 + "]" * 100_000}[source.split()[1]]
+        Path(sys.argv[4]).write_text(f'{{"error": {{"phase": "load", "message": {message}}}}}')
+        os._exit(1)
     if mode == "hang":
         time.sleep(3600)
     if mode == "kill":
@@ -181,6 +186,13 @@ def _run(source, params, seed, steps, dt, max_frames, time_limit, limits, filena
         if mode == "stopworker" and i == 2:
             os.kill(os.getppid(), signal.SIGTERM)
             os.kill(os.getppid(), signal.SIGINT)
+        if mode == "leave" and i == 2 and os.fork() == 0:
+            if os.fork() == 0:
+                os.setsid()
+            with open("left", "a") as left:
+                left.write(f"{os.getpid()}\n")
+            time.sleep(60)
+            os._exit(0)
         if mode == "signal" and i == 2:
             print("the answer is 42", flush=True)
             os.kill(os.getpid(), int(source.split()[1]))

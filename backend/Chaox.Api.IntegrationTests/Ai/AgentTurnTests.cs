@@ -10,6 +10,7 @@ using Chaox.Application.Ai;
 using Chaox.Application.Ai.Agent;
 using Chaox.Application.Tests.TestSupport;
 using Chaox.Application.Usage;
+using Chaox.Domain.Usage;
 using FluentAssertions;
 using Jagveer.Platform.Contracts.Problems;
 using Jagveer.Platform.Runtime.Accounts;
@@ -478,6 +479,7 @@ public class AgentTurnTests
             scope.ServiceProvider.GetRequiredService<Chaox.Application.Agents.AgentContent>(),
             new Chaox.Application.Ai.Agent.AgentCapabilities(true, true, true), new AgentOptions(),
             Chaox.Application.Agents.ToolCaller.Person(userId, workspaceId, Chaox.Domain.Runs.RunOrigin.Ai),
+            scope.ServiceProvider.GetRequiredService<IRunLlmUsageRepository>(), 500_000,
             null, sweepFollow: TimeSpan.FromSeconds(2), approvedSweep: Approve(2));
         var steps = new List<Chaox.Application.Ai.Agent.AgentStepEvent>();
         void Emit(Chaox.Application.Ai.Agent.AgentEvent e)
@@ -530,6 +532,7 @@ public class AgentTurnTests
             scope.ServiceProvider.GetRequiredService<Chaox.Application.Agents.AgentContent>(),
             new Chaox.Application.Ai.Agent.AgentCapabilities(true, true, true), new AgentOptions { MaxSweepRuns = 6 },
             Chaox.Application.Agents.ToolCaller.Person(userId, workspaceId, Chaox.Domain.Runs.RunOrigin.Ai),
+            scope.ServiceProvider.GetRequiredService<IRunLlmUsageRepository>(), 500_000,
             null, sweepFollow: TimeSpan.FromSeconds(1), approvedSweep: Approve(4));
         async Task<JsonElement> CallAsync(string tool, object arguments) =>
             (await toolbox.CallAsync(new FunctionCallContent(Guid.NewGuid().ToString("N"), tool,
@@ -766,6 +769,41 @@ public class AgentTurnTests
         chat.Calls.ElementAt(2).LastResult.GetProperty("error").GetProperty("message").GetString()
             .Should().Contain("limit of 3 tool calls");
         events.Should().ContainSingle(e => e.Name == "code");
+        events[^1].Str("reason").Should().Be("code");
+    }
+
+    [PostgresFact]
+    public async Task OnceTheTurnsTestRunsUsedWhatOneRunMayOfTheModel_NoMoreAreStarted()
+    {
+        var runner = new FakeCloudRunner();
+        var storage = new InMemoryObjectStorage();
+        var chat = new ScriptedChatClient(
+            _ => [Call("run_simulation", new { code = McpTools.Source, seed = 1 })],
+            _ => [Call("run_simulation", new { code = McpTools.Source, seed = 2 })],
+            _ => [Call("run_simulation", new { code = McpTools.Source, seed = 3 })],
+            _ => [Call("propose_code", new { code = McpTools.Source, explanation = "Here." })]);
+        await using var factory = Factory(chat, runner, storage, settings: new() { ["Ai:Llm:MaxTokensPerRun"] = "1000" });
+        McpTools.CompleteRuns(factory, runner, storage);
+        var complete = runner.AfterRunCreated!;
+        runner.AfterRunCreated = async id =>
+        {
+            var usage = new RunLlmUsage(id, Guid.NewGuid());
+            usage.Complete(0, inputTokens: 400, outputTokens: 200);
+            await factory.ExecuteDbContextAsync(async db =>
+            {
+                db.RunLlmUsages.Add(usage);
+                await db.SaveChangesAsync();
+            });
+            await complete(id);
+        };
+
+        var (_, events, _) = await TurnAsync(factory.CreateClient(), Ask("A walk"));
+
+        runner.Submitted.Should().HaveCount(2, "600 tokens leave room for a second run, 1,200 leave none for a third");
+        chat.Calls.ElementAt(2).LastResult.GetProperty("status").GetString().Should().Be("completed");
+        var refusal = chat.Calls.ElementAt(3).LastResult.GetProperty("error");
+        refusal.GetProperty("code").GetString().Should().Be("limit-reached");
+        refusal.GetProperty("message").GetString().Should().Contain("language-model tokens");
         events[^1].Str("reason").Should().Be("code");
     }
 

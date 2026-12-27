@@ -148,9 +148,21 @@ public readonly record struct MetricRow(long Step, double? T, string Name, doubl
 /// <summary>An entry of <c>logs.jsonl</c>.</summary>
 public sealed record LogRow(long? Step, double? T, string Level, string Message);
 
-/// <summary>Parsers for the recording's text files, tolerant of rows they don't understand (skipped).</summary>
+/// <summary>
+/// Parsers for the recording's text files, tolerant of rows they don't understand (skipped). A recording is what a run
+/// wrote or a person uploaded, so a line or a field without an end is read past and never held.
+/// </summary>
 public static class RecordingRows
 {
+    /// <summary>The longest line or field that is read, as in the runtime's own reader.</summary>
+    public const int MaxTextChars = 64 * 1024;
+
+    /// <summary>The runtime cuts a log message to this many characters.</summary>
+    private const int MaxMessageRunes = 2000;
+
+    /// <summary>The longest name that a metric has.</summary>
+    private const int MaxNameRunes = 200;
+
     public static readonly IReadOnlySet<string> Levels = new HashSet<string>(StringComparer.Ordinal) { "debug", "info", "warn", "error" };
 
     /// <summary>The data rows of <c>metrics.csv</c> (the header is skipped).</summary>
@@ -165,7 +177,8 @@ public static class RecordingRows
                 if (record.Count > 0 && record[0] == "step")
                     continue;
             }
-            if (record.Count < 4 || !long.TryParse(record[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var step))
+            if (record.Count < 4 || !long.TryParse(record[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var step) ||
+                IsLongerThan(record[2], MaxNameRunes))
                 continue;
             yield return new MetricRow(step, Number(record[1]), record[2], Number(record[3]));
         }
@@ -210,7 +223,7 @@ public static class RecordingRows
             if (value is null && fields[3].Length != 0)
                 throw Invalid();
             var name = fields[2];
-            if (string.IsNullOrWhiteSpace(name) || (name.Length > 200 && name.EnumerateRunes().Count() > 200))
+            if (string.IsNullOrWhiteSpace(name) || IsLongerThan(name, MaxNameRunes))
                 throw Invalid();
             previous[name] = step;
             if (previous.Count > RunResults.MaxMetrics)
@@ -224,7 +237,7 @@ public static class RecordingRows
     /// <summary>The entries of <c>logs.jsonl</c>; a level the contract doesn't know is reported as <c>info</c>.</summary>
     public static async IAsyncEnumerable<LogRow> LogsAsync(TextReader reader, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        while (await reader.ReadLineAsync(cancellationToken) is { } line)
+        await foreach (var line in LinesAsync(reader, cancellationToken))
         {
             if (string.IsNullOrWhiteSpace(line))
                 continue;
@@ -235,6 +248,8 @@ public static class RecordingRows
                 {
                     var level = (entry["level"] as JsonValue)?.TryGetValue<string>(out var l) == true && Levels.Contains(l) ? l : "info";
                     var message = (entry["message"] as JsonValue)?.TryGetValue<string>(out var m) == true ? m : string.Empty;
+                    if (IsLongerThan(message, MaxMessageRunes))
+                        message = string.Concat(message.EnumerateRunes().Take(MaxMessageRunes));
                     row = new LogRow(Long(entry["step"]), Double(entry["t"]), level, message);
                 }
             }
@@ -247,7 +262,42 @@ public static class RecordingRows
         }
     }
 
-    /// <summary>CSV records (RFC 4180: quoted fields may hold commas, quotes as <c>""</c>, and line breaks).</summary>
+    private static bool IsLongerThan(string text, int runes) => text.Length > runes && text.EnumerateRunes().Count() > runes;
+
+    /// <summary>The lines of a text, without those of more than <see cref="MaxTextChars"/>.</summary>
+    private static async IAsyncEnumerable<string> LinesAsync(TextReader reader, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var buffer = new char[16 * 1024];
+        var line = new StringBuilder();
+        var tooLong = false;
+        int read;
+        while ((read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken)) > 0)
+        {
+            for (var start = 0; start < read;)
+            {
+                var end = Array.IndexOf(buffer, '\n', start, read - start);
+                var length = (end < 0 ? read : end) - start;
+                tooLong |= line.Length + length > MaxTextChars;
+                if (!tooLong)
+                    line.Append(buffer, start, length);
+                start += length + 1;
+                if (end < 0)
+                    continue;
+                if (!tooLong)
+                    yield return line.ToString();
+                line.Clear();
+                tooLong = false;
+            }
+        }
+        if (!tooLong)
+            yield return line.ToString();
+    }
+
+    /// <summary>
+    /// CSV records (RFC 4180: quoted fields may hold commas, quotes as <c>""</c>, and line breaks). One with a field of more
+    /// than <see cref="MaxTextChars"/> is left out, and of one with more than five fields the first five are given: both can't
+    /// be a row of metrics. <paramref name="strict"/> refuses the whole file instead, also for any other mistake.
+    /// </summary>
     public static async IAsyncEnumerable<List<string>> CsvRecordsAsync(TextReader reader, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default, bool strict = false)
     {
         var buffer = new char[16 * 1024];
@@ -257,7 +307,24 @@ public static class RecordingRows
         var quote = false; // the previous character was a quote inside a quoted field
         var any = false;
         var carriageReturn = false;
+        var tooLong = false;
         int read;
+
+        void Append(char c)
+        {
+            if (field.Length < MaxTextChars)
+                field.Append(c);
+            else
+                tooLong = true;
+        }
+
+        void EndField()
+        {
+            if (record.Count < 5)
+                record.Add(field.ToString());
+            field.Clear();
+        }
+
         while ((read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken)) > 0)
         {
             for (var i = 0; i < read; i++)
@@ -266,7 +333,7 @@ public static class RecordingRows
                 if (carriageReturn && c != '\n')
                     throw new ToolErrorException(ToolErrorCodes.Unavailable, "Invalid line ending in a recording row.");
                 carriageReturn = false;
-                if (strict && (field.Length > 65536 || record.Count > 4))
+                if (strict && (tooLong || record.Count > 4))
                     throw new ToolErrorException(ToolErrorCodes.Unavailable, "Invalid recording row.");
                 if (quoted)
                 {
@@ -275,7 +342,7 @@ public static class RecordingRows
                         quote = false;
                         if (c == '"')
                         {
-                            field.Append('"');
+                            Append('"');
                             continue;
                         }
                         if (strict && c is not (',' or '\r' or '\n'))
@@ -289,7 +356,7 @@ public static class RecordingRows
                     }
                     else
                     {
-                        field.Append(c);
+                        Append(c);
                         continue;
                     }
                 }
@@ -301,8 +368,7 @@ public static class RecordingRows
                         any = true;
                         break;
                     case ',':
-                        record.Add(field.ToString());
-                        field.Clear();
+                        EndField();
                         any = true;
                         break;
                     case '\r':
@@ -313,15 +379,16 @@ public static class RecordingRows
                             throw new ToolErrorException(ToolErrorCodes.Unavailable, "Empty metric record.");
                         if (any || field.Length > 0)
                         {
-                            record.Add(field.ToString());
-                            yield return record;
+                            EndField();
+                            if (!tooLong)
+                                yield return record;
                         }
                         record = [];
-                        field.Clear();
+                        tooLong = false;
                         any = false;
                         break;
                     default:
-                        field.Append(c);
+                        Append(c);
                         any = true;
                         break;
                 }
@@ -335,8 +402,9 @@ public static class RecordingRows
             throw new ToolErrorException(ToolErrorCodes.Unavailable, "The final recording row is missing its line ending.");
         if (any || field.Length > 0)
         {
-            record.Add(field.ToString());
-            yield return record;
+            EndField();
+            if (!tooLong)
+                yield return record;
         }
     }
 

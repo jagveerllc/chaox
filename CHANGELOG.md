@@ -2,6 +2,20 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
+## 0.41.0 (2026-12-27)
+
+- **A run ends with everything it started.** Programs that a simulation leaves running are stopped before its results are stored, so nothing
+  goes on after the time that counts as usage.
+- A run always gets its end. Before, a run whose error could not be read stayed "running" until its time was up.
+- **The assistant's test runs share one budget for AI.** When your code calls `cx.llm()`, all test runs of one answer together stop once they
+  have used as much as a single run may. Sweeps, which you approve, and your own runs are as before.
+- Very long names, values and log messages of a run are cut when the assistant, the CSV and the Parquet files read them.
+- The files that Chaox makes from a run when you ask for them have a limit of 30 a minute for each person, two at a time.
+- Signing out stops the assistant's answer and the runs that it started.
+- For self-hosters:
+  - A large file of a run on a slow connection is no longer sent again because its answer came too late.
+  - The run worker doesn't start a simulation when it can't keep its own memory closed to it.
+
 ## 0.40.1 (2026-12-27)
 
 - **Connecting Gemini starts on its new page**, Customize → Connectors. The Connect page and the guide have the steps, and the

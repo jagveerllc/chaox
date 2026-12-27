@@ -29,7 +29,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from . import files
-from ._protect import make_non_dumpable
+from ._protect import adopt_orphans, make_non_dumpable
 from .client import Client, WorkerError
 from .llm import Bridge
 
@@ -86,6 +86,47 @@ def stop_group(proc: subprocess.Popen[bytes]) -> None:
         pass
 
 
+def stop_descendants(patience: float = 5.0) -> None:
+    """Stops whatever the simulation started and left behind, also in a session of its own, which ``stop_group`` doesn't
+    reach, and waits until it is gone: from then on nothing changes the recording or uses the task's CPU.
+
+    Only for a process whose every child is the simulation's (``main``): it stops and collects all of them."""
+    deadline = time.monotonic() + patience
+    while True:
+        try:
+            if os.getpid() == 1:
+                # The container's own PID namespace: everything in it at once, so a process can't fork its way out.
+                os.kill(-1, signal.SIGKILL)
+            else:
+                for pid in _children():
+                    os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        try:
+            while os.waitpid(-1, os.WNOHANG)[0]:
+                pass
+        except ChildProcessError:
+            return  # none left
+        if time.monotonic() > deadline:
+            print("chaox-worker: processes of the simulation are still running", file=sys.stderr)
+            return
+        time.sleep(0.01)
+
+
+def _children() -> list[int]:
+    """This process's children, those it adopted included (``_protect.adopt_orphans``)."""
+    found = []
+    for stat in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            # pid (name) state ppid ...: a name can hold anything, a closing parenthesis too.
+            parent = int(stat.read_bytes().rpartition(b")")[2].split()[1])
+        except (OSError, IndexError, ValueError):
+            continue  # gone
+        if parent == os.getpid():
+            found.append(int(stat.parent.name))
+    return found
+
+
 class Tail:
     """Keeps the last bytes of the simulation's output, for error messages; the rest is dropped."""
 
@@ -106,8 +147,11 @@ class Tail:
 
 
 class Worker:
-    def __init__(self, client: Client, workspace: Path, *, result_file: str | None = None) -> None:
+    def __init__(
+        self, client: Client, workspace: Path, *, result_file: str | None = None, owns_children: bool = False
+    ) -> None:
         self.client = client
+        self.owns_children = owns_children  # this process has no children but the simulation's
         self.workspace = workspace
         # Taken before the simulation exists: what it later renames or replaces doesn't move this.
         self.ws_fd = files.open_dir(str(workspace))
@@ -235,6 +279,8 @@ class Worker:
                     print(f"chaox-worker: progress: {e}", file=sys.stderr)
         # Descendants can outlive the leader and keep writing to out/ or holding the pipes open.
         stop_group(proc)
+        if self.owns_children:
+            stop_descendants()
         self.proc = None
         reader.join(timeout=2)
         if self.bridge is not None:
@@ -270,9 +316,9 @@ class Worker:
         data = self.read_result() if killed is None and code == EXIT_OK else None
         if data is not None:
             try:
-                json.loads(data)
-            except ValueError:
-                return self.finish(EXIT_INTERNAL, reason="internal", message="the check result is not JSON")
+                json.dumps(json.loads(data), allow_nan=False)
+            except (ValueError, RecursionError):
+                return self.finish(EXIT_INTERNAL, reason=self.ended(), message="the check result is not JSON")
             self.client.check_result(data)
             return self.finish(EXIT_OK)
         return self.finish_abnormal(code, killed, tail)
@@ -357,7 +403,7 @@ class Worker:
                     # Refused for what it is, not lost: the cloudrunner still listens, and says why.
                     if e.status == 413:
                         return self.finish(EXIT_INTERNAL, reason="output_limit", message=e.detail)
-                    if e.status == 422:
+                    if e.status in (400, 422):
                         return self.finish(
                             EXIT_INTERNAL, reason=self.ended(), message=f"the recording was refused: {e.detail}"
                         )
@@ -418,7 +464,14 @@ class Worker:
         if code != EXIT_OK and self.result_file:
             note = fields.get("message") or (fields.get("error") or {}).get("message") or f"exit code {code}"
             self.write_note(str(note))
-        self.client.finish(payload)
+        try:
+            self.client.finish(payload)
+        except (WorkerError, RecursionError) as e:
+            # The simulation runs in the process that wrote its error, so it can be anything: not JSON (a NaN), too
+            # large, nested too deeply. The cloudrunner must still hear how the run ended, or it isn't charged.
+            if "error" not in payload or (isinstance(e, WorkerError) and e.status not in (400, 413)):
+                raise
+            return self.finish(EXIT_INTERNAL, reason=self.ended(), message="the simulation's error is not readable")
         return code
 
     # --- Data files (C16) ---------------------------------------------------------------------------------------
@@ -482,7 +535,7 @@ def _data_entry(item: Any) -> tuple[str, int, str]:
 def parse_result(data: bytes | None) -> dict[str, Any]:
     try:
         value = json.loads(data or b"{}")
-    except ValueError:
+    except (ValueError, RecursionError):
         return {}
     return value if isinstance(value, dict) else {}
 
@@ -527,8 +580,10 @@ def main() -> int:
             "chaox-worker: CHAOX_RUNNER_URL (http or https), CHAOX_TASK and CHAOX_TOKEN are required", file=sys.stderr
         )
         return EXIT_INTERNAL
+    if os.getpid() != 1:  # PID 1 of a container gets them anyway
+        adopt_orphans()
     workspace = Path(os.environ.get("WORKSPACE") or tempfile.mkdtemp(prefix="chaox-worker-"))
-    worker = Worker(Client(url, task, token), workspace, result_file=result_file)
+    worker = Worker(Client(url, task, token), workspace, result_file=result_file, owns_children=True)
     watch_stop_signals(worker)
     try:
         return worker.run()
@@ -537,8 +592,6 @@ def main() -> int:
         print(f"chaox-worker: {e}", file=sys.stderr)
         worker.write_note(f"lost contact with the cloudrunner: {e}")
         return EXIT_INTERNAL
-    finally:
-        reap()
 
 
 def watch_stop_signals(worker: Worker) -> None:
@@ -567,12 +620,3 @@ def watch_stop_signals(worker: Worker) -> None:
                 print(f"chaox-worker: ignored signal {info.si_signo} from process {info.si_pid}", file=sys.stderr)
 
     threading.Thread(target=wait, name="stop-signals", daemon=True).start()
-
-
-def reap() -> None:
-    """As PID 1 in a container, collect any orphans the simulation left."""
-    try:
-        while os.waitpid(-1, os.WNOHANG)[0] > 0:
-            pass
-    except ChildProcessError:
-        pass

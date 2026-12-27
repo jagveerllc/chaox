@@ -56,6 +56,32 @@ public sealed class RecordingRowsAndErrorsTests
         Assert.Equal(new LogRow(null, null, "info", "x"), entries[1]);
     }
 
+    /// <summary>A file without line breaks, commas or an end of its names takes no more memory than any other.</summary>
+    [Fact]
+    public async Task WhatNoRunWrites_IsReadPast_AndTheRestIsKept()
+    {
+        var longest = new string('n', 200);
+        var smileys = string.Concat(Enumerable.Repeat("😀", 200));
+        var endless = new string('x', RecordingRows.MaxTextChars + 1);
+        var csv = $"step,t,name,value\n0,0,{endless},1\n1,1,\"{endless}\n\",1\n2,2,{longest}n,1\n3,3,{longest},1\n4,4,{smileys},1\n5,5,x,1,{endless}\n" +
+            $"6,6,x,1{string.Concat(Enumerable.Repeat(",y", 100_000))}\n7,7,x,1\n8,8,{endless}";
+
+        var records = await All(RecordingRows.CsvRecordsAsync(new StringReader(csv)));
+        Assert.All(records, record => Assert.InRange(record.Count, 4, 5));
+        var rows = await All(RecordingRows.MetricsAsync(new StringReader(csv)));
+        Assert.Equal([(3L, longest), (4, smileys), (6, "x"), (7, "x")], rows.Select(r => (r.Step, r.Name)));
+        await Assert.ThrowsAsync<ToolErrorException>(() =>
+            All(RecordingRows.CsvRecordsAsync(new StringReader($"0,0,{endless},1\n"), strict: true)));
+
+        static string Entry(int step, string message) => $"{{\"step\":{step},\"message\":\"{message}\"}}";
+        var log = string.Join('\n', Entry(1, endless), Entry(2, new string('m', 2001)), Entry(3, string.Concat(Enumerable.Repeat("😀", 2001))),
+            Entry(4, "short") + "\r", endless + endless, Entry(5, "last"));
+        var entries = await All(RecordingRows.LogsAsync(new StringReader(log)));
+        Assert.Equal([2L, 3, 4, 5], entries.Select(e => e.Step!.Value));
+        Assert.Equal((2000, 4000), (entries[0].Message.Length, entries[1].Message.Length));
+        Assert.Equal("last", entries[3].Message);
+    }
+
     [Fact]
     public void Problems_BecomeToolErrors_WithLinksWhereAPersonCanAct()
     {

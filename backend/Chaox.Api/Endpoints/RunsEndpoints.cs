@@ -131,10 +131,10 @@ public static class RunsEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
-        // Generated from metrics.csv on each request (never stored), so rate-limited like the other expensive routes. A
-        // literal route, so it wins over the catch-all below.
+        // Generated from metrics.csv on each request (never stored), so a person gets two at once, together with the data
+        // links below. A literal route, so it wins over the catch-all below.
         run.MapGet("/files/" + RunFiles.MetricsParquet, GetMetricsParquetAsync)
-            .Limit("expensive", 30)
+            .Limit("run-exports", perMinute: 30, atOnce: 2)
             .AllowKeys(AgentScopes.Read)
             .WithName("GetRunMetricsParquet")
             .WithSummary("The run's metrics.csv as Parquet (step int64, t double, name string, value double or null), generated on the fly.")
@@ -155,7 +155,7 @@ public static class RunsEndpoints
         // get_run_data's links: a run's metric rows or log entries as the tool asked for them, signed, never stored.
         app.MapGet("/runs/{runId:guid}/data", GetRunDataAsync)
             .AllowAnonymous()
-            .Limit("expensive", 30)
+            .Limit("run-exports", perMinute: 30, atOnce: 2)
             .WithTags("Runs")
             .WithName("GetRunData")
             .WithSummary("A run's data from a signed get_run_data link (what, names, every, format, max_rows, exp, sig).")

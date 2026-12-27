@@ -22,6 +22,8 @@ parameter values and settings, and how your last run went, so "fix the error" an
 When it's done, the answer shows the code: what it changes compared with the editor, and whether it was checked and ran.
 **Apply to editor** replaces the editor's code without saving (undo with ⌘Z / Ctrl+Z); run it, then save. **Stop**
 ends a turn at any time, and the runs and sweeps it started that are still going are canceled. The agent can't save or publish anything itself.
+Its test runs may use the AI model when your code calls `cx.llm()`. All test runs of one answer together stop once they
+have used as much as a single run may.
 
 The conversation stays with the simulation: reload the page or come back later and it's there, with the latest code
 and test run. It is kept in your browser only (the 20 simulations you talked about most recently, the newest 30

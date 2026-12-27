@@ -97,9 +97,9 @@ export class AiStateService {
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
-    // Signing out removes what the device keeps, so nothing may be saved after it.
+    // Nobody is left to read the answer once the person signs out or their session ends.
     effect(() => {
-      if (this.auth.signingOut()) untracked(() => this.cancelSave());
+      if (this.auth.signingOut() || !this.auth.isAuthenticated()) untracked(() => this.clear());
     });
     inject(DOCUMENT).defaultView?.addEventListener('pagehide', () => this.flush());
   }
@@ -114,7 +114,7 @@ export class AiStateService {
     if (!draft) return;
     const { turns, latestRun } = fromDevice(draft.value);
     this.turns.set(turns);
-    this.nextId = Math.max(...turns.map((turn) => turn.id)) + 1;
+    this.nextId = Math.max(0, ...turns.map((turn) => turn.id)) + 1;
     this.latestRun.set(latestRun);
     void this.refreshRun(0);
   }

@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using Chaox.Application.Agents;
 using Chaox.Application.Simulations;
 using Chaox.Application.Sweeps;
+using Chaox.Domain.Usage;
 using FluentValidation;
 using Microsoft.Extensions.AI;
 
@@ -47,6 +48,10 @@ public sealed record AgentToolOutcome(JsonElement Result, AgentCodeEvent? Code =
 /// where its sweeps went on when it finished (<see cref="LeaveSweepsAsync"/>).
 /// </para>
 /// <para>
+/// A test run may call the model itself (<c>cx.llm()</c>), and nobody approves each one. So once the turn's test runs have
+/// used as many <c>ai_tokens</c> as one run may (<c>Ai:Llm:MaxTokensPerRun</c>), the turn starts no more of them.
+/// </para>
+/// <para>
 /// Checks, runs, sweeps and <c>get_run_data</c> take from the person's budget for running tools
 /// (<see cref="RunningToolLimiter"/>, shared with <c>/mcp</c>), so the agent can't run more than the person could.
 /// </para>
@@ -82,6 +87,8 @@ public sealed partial class AgentToolbox
     private readonly AgentCapabilities _can;
     private readonly AgentOptions _limits;
     private readonly ToolCaller _caller;
+    private readonly IRunLlmUsageRepository _llmUsage;
+    private readonly long _maxRunLlmTokens;
     private readonly Guid? _simulationId;
     private readonly TimeSpan _sweepFollow;
     private readonly Dictionary<string, int> _checkedSteps = new(StringComparer.Ordinal);
@@ -104,6 +111,8 @@ public sealed partial class AgentToolbox
         AgentCapabilities can,
         AgentOptions limits,
         ToolCaller caller,
+        IRunLlmUsageRepository llmUsage,
+        long maxRunLlmTokens,
         Guid? simulationId,
         TimeSpan? sweepFollow = null,
         AgentSweepPlan? approvedSweep = null)
@@ -114,6 +123,8 @@ public sealed partial class AgentToolbox
         _limiter = limiter;
         _can = can;
         _limits = limits;
+        _llmUsage = llmUsage;
+        _maxRunLlmTokens = maxRunLlmTokens;
         _simulationId = simulationId;
         _caller = caller with { RunStarted = RunStarted, SweepStarted = SweepStarted };
         Declarations = Declare(content, can, limits);
@@ -291,6 +302,10 @@ public sealed partial class AgentToolbox
         var code = Str(args, "code");
         if (code is null)
             return ErrorResult("invalid-input", "run_simulation needs code: the whole sim.py to run.");
+        if (await ModelTokensSpentAsync(cancellationToken))
+            return ErrorResult("limit-reached",
+                "No run started: this turn's test runs have used all the language-model tokens they may (cx.llm). " +
+                "Finish with the code you have, and tell the person that they can run it themselves.");
         if (Limited("run_simulation") is { } limited)
             return limited;
         var call = Pick(args, "code", "params", "changes", "dt", "seed");
@@ -316,6 +331,11 @@ public sealed partial class AgentToolbox
         Report(step, "run_simulation", ok, summary);
         return Element(CompactRun(run, note));
     }
+
+    /// <summary>Whether the turn's test runs have used what one run may of the model (sweeps are approved on their own).</summary>
+    private async Task<bool> ModelTokensSpentAsync(CancellationToken cancellationToken) =>
+        _runs.Count > 0 &&
+        (await _llmUsage.GetByRunIdsAsync([.. _runs.Keys], cancellationToken)).Values.Sum(u => u.UsedTokens) >= _maxRunLlmTokens;
 
     /// <summary>
     /// The steps of a test run, or of each run of a sweep (<paramref name="what"/>), set in <paramref name="call"/>: the

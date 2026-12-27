@@ -160,7 +160,7 @@ public sealed class AgentToolboxTests
         var content = new AgentContent();
         var limits = new AgentOptions();
         var caller = ToolCaller.Person(Guid.NewGuid(), Guid.NewGuid(), Chaox.Domain.Runs.RunOrigin.Ai);
-        AgentToolbox Box(AgentCapabilities can) => new(null!, null!, content, can, limits, caller, null);
+        AgentToolbox Box(AgentCapabilities can) => new(null!, null!, content, can, limits, caller, null!, 0, null);
 
         Assert.Equal(["get_guide", "search_examples", "check_simulation", "run_simulation", "get_run", "get_run_data", "inspect_metric", "compare_runs",
                 "sweep", "get_sweep", "cancel_sweep", "propose_code"],

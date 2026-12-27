@@ -78,6 +78,15 @@ def test_refused_parameters_record_nothing(make_worker):
     }
 
 
+@pytest.mark.parametrize("what", ["nan", "huge", "deep"])
+def test_an_error_that_cant_be_passed_on_doesnt_hide_the_runs_end(make_worker, what):
+    # The cloudrunner refuses such an error. Without another word from the worker the run would end as lost, uncharged.
+    w, runner = make_worker(run_spec(source=f"error {what}"))
+    assert w.run() == 3
+    assert runner.uploads == {}
+    assert runner.finish["exitCode"] == 3 and runner.finish["reason"] == "exited", runner.finish
+
+
 def test_a_runtime_crash_once_the_simulation_ran_is_its_end_with_the_reason(make_worker):
     # chaox failing while writing the recording (exit 3), here because summary() gave NaN: the simulation's code ran
     # (and may be why), so it is charged like any run ("exited"), and the exception says what happened.
@@ -629,3 +638,30 @@ def test_finished_child_group_is_stopped_before_upload(make_worker, monkeypatch)
     monkeypatch.setattr(os, "killpg", observe)
     assert w.run() == 0
     assert signals == [signal.SIGKILL]
+
+
+@pytest.mark.skipif(not LINUX, reason="orphans go to the worker on Linux only (PR_SET_CHILD_SUBREAPER)")
+def test_nothing_that_the_simulation_started_outlives_it(tmp_path):
+    runner = FakeRunner(run_spec(source="leave"))
+    try:
+        proc = _start_worker(tmp_path, runner)
+        _, err = proc.communicate(timeout=60)
+    finally:
+        runner.close()
+    assert proc.returncode == 0, err
+    assert runner.finish == {"exitCode": 0}
+    left = [int(pid) for pid in (tmp_path / "left").read_text().split()]
+    assert len(left) == 2
+    for pid in left:
+        assert not Path(f"/proc/{pid}").exists()
+
+
+@pytest.mark.parametrize("pid", [1, 4242])
+def test_only_as_pid_1_everything_is_stopped_at_once(monkeypatch, pid):
+    # In a container that is all of the task. Anywhere else it would be every process of the user.
+    signals = []
+    monkeypatch.setattr(os, "getpid", lambda: pid)
+    monkeypatch.setattr(os, "kill", lambda *args: signals.append(args))
+    monkeypatch.setattr(os, "waitpid", lambda *_: (_ for _ in ()).throw(ChildProcessError))
+    worker_mod.stop_descendants()
+    assert signals == ([(-1, signal.SIGKILL)] if pid == 1 else [])
