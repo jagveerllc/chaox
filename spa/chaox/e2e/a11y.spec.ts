@@ -612,10 +612,13 @@ test.describe('accessibility', () => {
     const tabs = page.getByRole('tablist', { name: 'Simulation' }).filter({ visible: true });
     await tabTo(page, tabs.getByRole('tab', { selected: true }));
     const runsTab = tabs.getByRole('tab', { name: 'Runs', exact: true });
-    for (let i = 0; i < 8 && (await runsTab.getAttribute('aria-selected')) !== 'true'; i++) {
+    // The focus moves at once, the selection after it: waiting for the selection here would press past the tab.
+    const isFocused = () => runsTab.evaluate((tab) => tab === document.activeElement);
+    for (let i = 0; i < 8 && !(await isFocused()); i++) {
       await page.keyboard.press('ArrowRight');
     }
     await expect(runsTab).toBeFocused();
+    await expect(runsTab).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('run-item')).toHaveCount(2);
 
     // A run's replay: opens with focus inside, Escape closes it and focus goes back to the button.
@@ -626,7 +629,10 @@ test.describe('accessibility', () => {
     await expect(replayDialog).toBeVisible();
     expect(await hasFocusWithin(replayDialog)).toBe(true);
     await page.keyboard.press('Tab');
-    expect(await hasFocusWithin(replayDialog), 'Tab stays in the dialog').toBe(true);
+    // The player page is the next stop. It runs in a process of its own, so the focus arrives there a moment later.
+    await expect
+      .poll(() => hasFocusWithin(replayDialog), { message: 'Tab stays in the dialog' })
+      .toBe(true);
     await page.keyboard.press('Escape');
     await expect(replayDialog).toHaveCount(0);
     await expect(replay).toBeFocused();
