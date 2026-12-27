@@ -12,6 +12,7 @@ Changes for people using Chaox, agents and self-hosters.
 - Very long names, values and log messages of a run are cut when the assistant, the CSV and the Parquet files read them.
 - The files that Chaox makes from a run when you ask for them have a limit of 30 a minute for each person, two at a time.
 - Signing out stops the assistant's answer and the runs that it started.
+- The form for reporting a bug can be sent and closed with the keyboard, and settings go on being saved after one time that didn't work.
 - For self-hosters:
   - A large file of a run on a slow connection is no longer sent again because its answer came too late.
   - The run worker doesn't start a simulation when it can't keep its own memory closed to it.
