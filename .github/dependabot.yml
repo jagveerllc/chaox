@@ -36,6 +36,13 @@ updates:
     schedule:
       interval: weekly
     ignore:
+      # What simulations may import moves with Pyodide, by hand (runtime/packages.json).
+      - dependency-name: numpy
+      - dependency-name: scipy
+      - dependency-name: pandas
+      - dependency-name: networkx
+      - dependency-name: simpy
+      - dependency-name: mesa
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
     groups:

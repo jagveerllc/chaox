@@ -11,12 +11,12 @@ dependencies = [
     "chaox",
     # The supported package set (runtime/packages.json, CONTRACTS.md C7), so generated code finds what Chaox
     # offers. Imports outside it are refused before a run, as Chaox would refuse them.
-    "numpy==2.5.5",
-    "scipy==1.18.1",
-    "pandas==3.1.2",
-    "networkx==3.7",
+    "numpy==2.4.6",
+    "scipy==1.18.0",
+    "pandas==3.0.2",
+    "networkx==3.6.1",
     "simpy==4.1.2",
-    "mesa==3.5.5",
+    "mesa==3.5.4",
     # Provider adapters.
     "anthropic>=2.3,<3",
     "httpx2>=2.16,<3",
