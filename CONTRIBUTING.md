@@ -141,8 +141,9 @@ load image-archive image.tar`; `kind load docker-image` fails for multi-platform
    their guides (`scripts/demo-guides/`). Pages in `docs/` are also
    published on the product site, so they use relative links, no raw HTML and only the front matter keys
    `scripts/check-docs.py` allows.
-5. Open a pull request describing what changed and why. CI runs on `main` (see [CI](#ci)), so run the checks
-   above that your change touches before you ask for a review.
+5. Open a pull request describing what changed and why. GitHub runs the tests of the server, the player and the
+   web app on it ([`pull-request.yml`](.github/workflows/pull-request.yml)), without any secret. The other checks run
+   after the merge (see [CI](#ci)), so run those above that your change touches before you ask for a review.
 
 Style: the backend follows the existing Clean Architecture layout and .NET conventions; the frontend, the
 player and the player page use their ESLint (and Prettier) settings; Python is checked with `ruff`; Go code is

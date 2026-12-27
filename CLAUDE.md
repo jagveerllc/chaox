@@ -93,8 +93,8 @@ company or its addresses.
 - **Docs**: plain words, `title` and `description` as front matter, no `# Title`, relative links, no raw HTML. Each
   release needs its section in CHANGELOG.md.
 - **Examples**: four have guides in `scripts/demo-guides/`. After changing one of them, check the numbers in its text.
-- **CI**: Cloud Build, no GitHub Actions. A check is a function in `cloudbuild/jobs.sh` run by `cb_check` in `ci.yaml`.
-  Anything that calls a published port runs through `cb_host_run`.
+- **CI**: Cloud Build. GitHub Actions only tests pull requests (a shared copy). A check is a function in
+  `cloudbuild/jobs.sh` run by `cb_check` in `ci.yaml`. Anything that calls a published port runs through `cb_host_run`.
 - **Shared code** is in the shared packages' repository: design, Angular and .NET packages, and the originals of the build
   scripts, lint rules, chart templates and image digests that are copied here. Change it there. Its `CLAUDE.md` and
   `docs/standards.md` say what belongs there and how to upgrade.
