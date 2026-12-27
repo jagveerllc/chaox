@@ -83,37 +83,26 @@ test('with PLAYER_ORIGIN, the player host serves only the player page and the ap
   expect(template).toMatch(/if \(\$chaox_site_allowed = 0\) \{\s*return 404;\s*\}/);
 });
 
-test('the access log omits the query of every signed link (SEC F1)', () => {
-  // The map's regex entries, in order (nginx takes the first that matches), applied as nginx would.
-  const map = /map \$request_uri \$chaox_logged_uri \{([^}]*)\}/.exec(template);
-  expect(map, 'the $chaox_logged_uri map').not.toBeNull();
-  const entries = [...map![1].matchAll(/"~([^"]+)"\s+"([^"]+)";/g)].map(([, regex, value]) => ({
-    regex: new RegExp(regex),
-    value,
-  }));
-  expect(entries.length).toBeGreaterThanOrEqual(4);
+test('the access log omits every query, and so what a signed link holds (SEC F1)', () => {
+  const log = readFileSync(new URL('snippets/request-log.conf', docker), 'utf8');
+  expect(template).toContain('include /etc/nginx/snippets/request-log.conf;');
+  const logs = [...template.matchAll(/^\s*access_log\s+(.+);/gm)].map(([, value]) => value);
+  expect(logs).toContain('/var/log/nginx/access.log requests');
+  for (const value of logs) expect(['off', '/var/log/nginx/access.log requests']).toContain(value);
+  const format = /log_format requests ([^;]+);/.exec(log)![1];
+  expect(format).toContain('$logged_path');
+  expect(format).not.toMatch(/\$(?:request|request_uri|args|query_string|http_referer)\b/);
+
+  // The map's one entry, applied as nginx would.
+  const [, regex, value] = /map \$request_uri \$logged_path \{\s*"~([^"]+)"\s+"([^"]+)";/.exec(log)!;
   const logged = (uri: string) => {
-    for (const { regex, value } of entries) {
-      const groups = regex.exec(uri)?.groups;
-      if (groups) return value.replace(/\$(\w+)/g, (_, name: string) => groups[name] ?? '');
-    }
-    return uri;
+    const groups = new RegExp(regex).exec(uri)?.groups;
+    return groups ? value.replace(/\$(\w+)/g, (_, name: string) => groups[name] ?? '') : uri;
   };
   const id = '123e4567-e89b-12d3-a456-426614174000';
-  for (const [uri, path] of [
-    [`/api/runs/${id}/files/run.json?exp=1&sig=abc`, `/api/runs/${id}/files/run.json`],
-    [`/api/runs/${id}/data?what=metrics&format=csv&exp=1&sig=abc`, `/api/runs/${id}/data`],
-    [`/api/simulations/${id}/data/cities.csv?version=2&exp=1&sig=abc`, `/api/simulations/${id}/data/cities.csv`],
-    [`/api/sweeps/${id}/results?format=csv&aggregate=run&exp=1&sig=abc`, `/api/sweeps/${id}/results`],
-    [`/api/sweeps/${id}/results?sig=abc&exp=1`, `/api/sweeps/${id}/results`],
-    [`/api/anything/new?a=1&sig=abc`, '/api/anything/new'],
-  ]) {
-    expect(logged(uri), uri).toBe(`${path}?<query omitted>`);
-    expect(logged(uri), uri).not.toContain('abc');
-  }
-  // Queries without a signature stay, for debugging.
-  for (const uri of ['/api/simulations?page=2', `/api/workspaces/me/runs?scratch=true&sweep=${id}`, '/?signature=x']) {
-    expect(logged(uri), uri).toBe(uri);
+  for (const path of [`/api/runs/${id}/files/run.json`, `/api/simulations/${id}/data/cities.csv`, `/api/sweeps/${id}/results`, '/']) {
+    expect(logged(`${path}?version=2&exp=1&sig=abc`)).toBe(`${path}?...`);
+    expect(logged(path)).toBe(path);
   }
 });
 
