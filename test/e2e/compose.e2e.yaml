@@ -52,6 +52,8 @@ services:
       Accounts__Issuer: http://localhost:${ACCOUNTS_PORT:-8081}
       Accounts__MetadataAddress: http://accounts:8080/.well-known/openid-configuration
       Accounts__ClientSecret: test-only
+      App__SigningSecret: for-tests-only-never-for-production
+      CallbackAuth__SharedSecret: for-tests-only
       # The MCP contract tests make all their calls with one key.
       RateLimits__Agent: "600"
       Ai__Provider: openai
@@ -63,6 +65,10 @@ services:
       Ai__Llm__Model: stub-small
       Ai__Llm__MaxCallsPerRun: "40"
       Ai__Llm__ReserveTokens: "2000"
+
+  cloudrunner:
+    environment:
+      CALLBACK_SECRET: for-tests-only
 
   frontend:
     environment:

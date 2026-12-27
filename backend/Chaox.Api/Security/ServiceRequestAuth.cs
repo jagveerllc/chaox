@@ -6,6 +6,7 @@ using Chaox.Api.Middleware;
 using Chaox.Infrastructure.Http;
 using Jagveer.Platform.Contracts.Problems;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 
 namespace Chaox.Api.Security;
@@ -15,7 +16,8 @@ namespace Chaox.Api.Security;
 /// <c>X-Chaox-Timestamp</c> within one minute of this server's clock and <c>X-Chaox-Signature</c>, the HMAC-SHA256 under
 /// <c>CallbackAuth:SharedSecret</c> of the method, the request target as sent, the timestamp and the body. The signature
 /// binds the request to its run's path and to its time, so a captured one can't be replayed for another run or later.
-/// Compared in constant time. Run pods never hold the secret.
+/// Compared in constant time. Run pods never hold the secret. The cloudrunner asks the API itself, so a request that a
+/// proxy passed on (<c>X-Forwarded-For</c>) came from outside, where these addresses don't exist.
 /// </summary>
 public static class ServiceRequestAuth
 {
@@ -28,6 +30,14 @@ public static class ServiceRequestAuth
     public static async Task<T> ReadAsync<T>(HttpContext http, string path, CancellationToken cancellationToken) where T : class
     {
         var services = http.RequestServices;
+        var log = services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ServiceRequestAuth));
+        // The second is what the first is called once the address in it was taken from a proxy that the API trusts.
+        if (http.Request.Headers.ContainsKey(ForwardedHeadersDefaults.XForwardedForHeaderName) ||
+            http.Request.Headers.ContainsKey(ForwardedHeadersDefaults.XOriginalForHeaderName))
+        {
+            log.LogWarning("Refused a request to {Path} that came through a proxy: the cloudrunner must reach the API itself", http.Request.Path);
+            throw new RuleException(404);
+        }
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
         var refusal = Headers(http, now, out var timestamp, out var signature);
         // ASP.NET accepts case and trailing-slash variants that the mesh's literal callback paths do not.
@@ -41,8 +51,7 @@ public static class ServiceRequestAuth
             refusal = "signature mismatch";
         if (refusal is not null)
         {
-            services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(ServiceRequestAuth))
-                .LogWarning("Refused a cloudrunner request to {Path}: {Why}", http.Request.Path, refusal);
+            log.LogWarning("Refused a cloudrunner request to {Path}: {Why}", http.Request.Path, refusal);
             throw new RuleException(401, "The request isn't signed by this installation's cloudrunner.");
         }
         try

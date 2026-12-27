@@ -133,6 +133,9 @@ The same signature runs the other way for a run's model calls: the cloudrunner s
 refuses a missing or wrong signature, or a timestamp more than one minute off, with `401`; missing, malformed or stale
 headers are refused before any of the body is read. Callbacks are signed the same way ([below](#callbacks)).
 
+Both routes are for the cloudrunner alone, which calls the API itself. A request that a proxy passed on, which its
+`X-Forwarded-For` shows, is `404` whatever it is signed with, and so is every one that reaches the web app's nginx.
+
 ### Callbacks
 
 The cloudrunner process (never a run pod) POSTs a run's status to the request's `callbackUrl`, by default
@@ -145,8 +148,8 @@ The cloudrunner process (never a run pod) POSTs a run's status to the request's 
   `X-Chaox-Timestamp` and `X-Chaox-Signature` over the method, the path it is posted to, the timestamp and the exact
   body bytes, keyed with `CALLBACK_SECRET` (the backend's `CallbackAuth:SharedSecret`), and signed afresh for each
   attempt. The backend compares in constant time; a missing or wrong signature, or a timestamp more than one minute
-  off, is `401`. A repeat within that window is possible only for the same request. The route is open to
-  anyone, so nothing is parsed before the signature is checked: headers that are missing, malformed (not 64 hex
+  off, is `401`. A repeat within that window is possible only for the same request. Any pod may ask, so nothing is
+  parsed before the signature is checked: headers that are missing, malformed (not 64 hex
   digits) or stale are refused before the body is read, and the body is checked as bytes, then parsed.
 - The body's `runId` must equal the path id (`400` otherwise).
 - The backend accepts `outputUri` only if its scheme is the backend's `Storage:Provider`, its bucket is

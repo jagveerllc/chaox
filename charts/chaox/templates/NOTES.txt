@@ -24,7 +24,9 @@ Server runs execute untrusted Python as Kubernetes Jobs in namespace "{{ include
 {{- if and .Values.networkPolicy.enabled (not .Values.networkPolicy.kubeApiServerEgress) }}
   The cloudrunner may reach any address on TCP 443 and 6443, because its
   NetworkPolicy doesn't know where the Kubernetes API is. Name your API
-  server in networkPolicy.kubeApiServerEgress to close that.
+  server in networkPolicy.kubeApiServerEgress to close that
+  {{- if and (not .Values.minio.enabled) (not .Values.networkPolicy.storageEgress) }}, and your
+  bucket's addresses in networkPolicy.storageEgress{{ end }}.
 {{- end }}
 {{- if eq (include "chaox.runNamespace" .) .Release.Namespace }}
   A separate namespace (cloudrunner.jobs.namespace, jobNamespaces.create)

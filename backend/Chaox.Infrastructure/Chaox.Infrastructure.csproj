@@ -16,7 +16,7 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <!-- Object storage (Storage:Provider gcs | s3) -->
     <PackageReference Include="Google.Cloud.Storage.V1" Version="4.16.0" />
-    <PackageReference Include="AWSSDK.S3" Version="4.1.100" />
+    <PackageReference Include="AWSSDK.S3" Version="4.1.100.2" />
     <!-- Application Default Credentials (Ai:Provider=vertex, Storage:Provider=gcs) -->
     <PackageReference Include="Google.Apis.Auth" Version="1.80.0" />
     <!-- The in-app agent's model (Ai:Provider): official SDKs behind Microsoft.Extensions.AI's IChatClient -->

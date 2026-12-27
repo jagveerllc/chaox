@@ -166,5 +166,5 @@ The web app's container is nginx on port 8080. The chart sets these.
 
 ## Docker Compose
 
-`.env.example` lists the variables of `compose.yaml`: Accounts, addresses and ports, passwords, and the AI provider. Add
+`.env.example` lists the variables of `compose.yaml`: Accounts, secrets, addresses and ports, passwords, and the AI provider. Add
 anything else from this page to the service's `environment` in a `compose.override.yaml`.

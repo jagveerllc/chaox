@@ -118,7 +118,7 @@ one pod, no backups and are for a trial only.
 ## Docker Compose
 
 ```bash
-cp .env.example .env     # fill in the addresses of Accounts and the secret of chaox-service
+cp .env.example .env     # fill in the addresses of Accounts, the secret of chaox-service, and two secrets of your own
 docker compose up --build --wait
 ```
 
@@ -127,8 +127,8 @@ The images are built from the checkout. Get the shared packages for them first, 
 Open `http://localhost:8080`. The stack holds PostgreSQL, MinIO, the API, the web app and a cloudrunner that runs
 simulations **without a sandbox**, so use it alone or with people you trust with the machine. Everything listens on
 this computer only. Before you set `BIND_ADDRESS` to share it, put a proxy with TLS in front and change
-`POSTGRES_PASSWORD`, `MINIO_ROOT_PASSWORD`, `CALLBACK_SECRET` and `APP_SIGNING_SECRET`. To turn server runs off, set `CLOUDRUNNER_URL=`
-(empty). Simulations then run in the browser only.
+`POSTGRES_PASSWORD` and `MINIO_ROOT_PASSWORD`. To turn server runs off, set `CLOUDRUNNER_URL=` (empty). Simulations then run in
+the browser only.
 
 ## Secrets
 
@@ -234,15 +234,17 @@ port: no DNS, no internet, no metadata server. `networkPolicy.runJobs.extraEgres
 | Cloudrunner | The API, run pods on the worker port | DNS, the Kubernetes API (`kubeApiServerEgress`), the bucket, the API |
 | Bundled PostgreSQL and MinIO | The API, the migration Job and, for MinIO, the cloudrunner | Nothing |
 
-The chart can't know where your cluster's Kubernetes API is, so without `networkPolicy.kubeApiServerEgress` the cloudrunner may
-reach any address on TCP 443 and 6443. Run pods never can. To close it, name the API server's address (`kubectl get endpoints
-kubernetes`):
+The chart can't know where your cluster's Kubernetes API and your bucket are, so by default the cloudrunner may reach any address
+on their ports (TCP 443 and 6443, and the bucket's). Run pods never can. To close it, name both: the API server's address
+(`kubectl get endpoints kubernetes`) and the store's. With only one of them, port 443 stays open to every address.
 
 ```yaml
 networkPolicy:
   kubeApiServerEgress:
     - to: [{ ipBlock: { cidr: 10.0.0.2/32 } }]
       ports: [{ protocol: TCP, port: 443 }]
+  storageEgress:
+    - ipBlock: { cidr: 203.0.113.0/24 }
 ```
 
 If Accounts runs in the same cluster, add a rule for its namespace and port to `networkPolicy.extraEgress`.
@@ -289,6 +291,9 @@ and `database.migrationJob.initContainers`.
 
 - Send `/api`, `/mcp` and `/.well-known/oauth-protected-resource` to the API and everything else to the web app. The
   chart does this for an Ingress and for a Gateway API `HTTPRoute`. Never route the health checks.
+- Pass the client's address on in `X-Forwarded-For`, as every common proxy does. The API answers what came through a proxy with
+  `404` on the two addresses that only the cloudrunner calls (`/api/runs/{id}/callback` and `/llm`). So the cloudrunner must
+  reach the API itself, without such a proxy between them.
 - Don't buffer responses, and allow them to stay open: Chaox AI and MCP stream their answers.
 - Allow request bodies of 32 MB for saved runs and data files, and headers of 32 KB for access tokens
   (ingress-nginx: `large-client-header-buffers: "4 32k"`).

@@ -1,6 +1,6 @@
 # Chaox with docker compose.
 #
-#   cp .env.example .env               # then fill in the addresses of your Accounts installation
+#   cp .env.example .env               # then fill in the addresses of your Accounts installation and the secrets
 #   docker compose up --build --wait   # http://localhost:8080
 #
 # Runs PostgreSQL, MinIO (object storage) with a bucket-init job, the API, the
@@ -125,7 +125,7 @@ services:
       RUN_MAX_OUTPUT_MB: "512"
       # With the /api suffix: relative callback URLs are appended to it.
       CALLBACK_BASE_URL: http://backend:8080/api
-      CALLBACK_SECRET: ${CALLBACK_SECRET:-chaox-compose-callback-secret}
+      CALLBACK_SECRET: ${CALLBACK_SECRET:-}
     depends_on:
       minio-init:
         condition: service_completed_successfully
@@ -185,9 +185,9 @@ services:
       Storage__S3__AccessKey: minioadmin
       Storage__S3__SecretKey: ${MINIO_ROOT_PASSWORD:-minioadmin}
       # Signs links that work without signing in.
-      App__SigningSecret: ${APP_SIGNING_SECRET:-chaox-compose-signing-secret-0123456789}
+      App__SigningSecret: ${APP_SIGNING_SECRET:-}
       # Signs the API's requests to the cloudrunner and verifies its callbacks.
-      CallbackAuth__SharedSecret: ${CALLBACK_SECRET:-chaox-compose-callback-secret}
+      CallbackAuth__SharedSecret: ${CALLBACK_SECRET:-}
       # Server runs are on; set CLOUDRUNNER_URL= (empty) in .env to turn them off.
       CloudRunner__BaseUrl: ${CLOUDRUNNER_URL-http://cloudrunner:8080}
       # The backend publishes no ports, so only containers on the compose network

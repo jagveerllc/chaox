@@ -48,7 +48,7 @@ map $chaox_forwarded_proto $chaox_hsts {
 # (frame-src 'self'). style-src needs 'unsafe-inline'
 # because Angular injects component styles at runtime. Fonts are the app's own
 # (/fonts/) and so are its pictures, so no other origin learns who reads a page.
-# CSP_CONNECT_SRC adds Accounts and its sign-in; browsers never reach object storage. A simulation that someone opens from
+# CSP_CONNECT_SRC adds sign-in; browsers never reach object storage. A simulation that someone opens from
 # GitHub comes from GitHub's host for files of public repositories.
 map "" $chaox_csp {
     default "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self' ${CSP_SCRIPT_SRC}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://raw.githubusercontent.com ${CSP_CONNECT_SRC}; frame-src 'self' $chaox_player_origin ${CSP_FRAME_SRC}; manifest-src 'self'";

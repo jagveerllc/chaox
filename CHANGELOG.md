@@ -2,6 +2,19 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
+## 0.40.0 (2026-12-27)
+
+- No cell of a run's metrics as CSV can start a formula in a spreadsheet, whatever the code of the simulation wrote as its time or value.
+- For self-hosters:
+  - **Docker Compose needs two secrets of your own**: put `CALLBACK_SECRET` and `APP_SIGNING_SECRET` in `.env`, each from
+    `openssl rand -hex 32`. Before, every stack that didn't set them had the same ones, which anyone can read in the repository. If yours had, links
+    that work without signing in need to be made again.
+  - The API answers 404 to what a proxy passes on to the two addresses that only the cloudrunner calls, also behind an Ingress or a Gateway.
+    Let the cloudrunner reach the API without a proxy that adds `X-Forwarded-For`.
+  - With network policies, name the bucket's addresses too when you name the Kubernetes API's. The chart's notes and
+    [Self-hosting](docs/self-hosting.md) say why.
+- The page of the Python package on PyPI links to its source, its guides and its changelog.
+
 ## 0.39.0 (2026-12-27)
 
 - **One person can no longer keep everybody else's code checks waiting.** The places for checks are shared: a person gets at most half of

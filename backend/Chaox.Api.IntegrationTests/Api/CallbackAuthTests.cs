@@ -98,6 +98,39 @@ public class CallbackAuthTests
         (await Callbacks.PostJsonAsync(client, path, body)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [PostgresTheory]
+    [InlineData("callback")]
+    [InlineData("llm")]
+    public async Task WhatAProxyPassedOn_IsNotFound_EvenWhenSigned(string route)
+    {
+        await using var factory = new ChaoxApiFactory(S3Storage);
+        // {} is a 400, once its signature is right.
+        (await StatusAsync(factory, route, "203.0.113.7", forwardedFor: null)).Should().Be(400);
+        // A proxy that the API trusts, and one that it doesn't.
+        (await StatusAsync(factory, route, "127.0.0.1", "198.51.100.4")).Should().Be(404);
+        (await StatusAsync(factory, route, "203.0.113.7", "198.51.100.4")).Should().Be(404);
+    }
+
+    private static async Task<int> StatusAsync(ChaoxApiFactory factory, string route, string sender, string? forwardedFor)
+    {
+        var path = $"/api/runs/{Guid.NewGuid()}/{route}";
+        using var signed = Request(path, "{}");
+        Callbacks.AddSignature(signed, ChaoxApiFactory.CallbackSecret, path, "{}");
+        var answer = await factory.Server.SendAsync(http =>
+        {
+            http.Connection.RemoteIpAddress = IPAddress.Parse(sender);
+            http.Request.Method = "POST";
+            http.Request.Path = path;
+            http.Request.ContentType = "application/json";
+            http.Request.Body = new MemoryStream("{}"u8.ToArray());
+            foreach (var header in signed.Headers)
+                http.Request.Headers[header.Key] = header.Value.ToArray();
+            if (forwardedFor is not null)
+                http.Request.Headers["X-Forwarded-For"] = forwardedFor;
+        });
+        return answer.Response.StatusCode;
+    }
+
     private static HttpRequestMessage Request(string path, string body) =>
         new(HttpMethod.Post, path) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
