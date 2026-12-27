@@ -38,8 +38,11 @@ mcp = ["mcp>=2.3,<3", "jsonschema>=4.20", "chaox[packages]"]
 [project.scripts]
 chaox = "chaox.cli:main"
 
-# No [project.urls], and no links to the repository in README.md (the package index shows both), until the
-# repository can be opened by the package's users.
+[project.urls]
+Source = "https://github.com/jagveerllc/chaox"
+Documentation = "https://github.com/jagveerllc/chaox/tree/main/docs"
+Changelog = "https://github.com/jagveerllc/chaox/blob/main/CHANGELOG.md"
+Issues = "https://github.com/jagveerllc/chaox/issues"
 
 [build-system]
 requires = ["hatchling>=1.27"]
