@@ -9,7 +9,10 @@ using Chaox.Api.IntegrationTests.Auth;
 using Chaox.Api.IntegrationTests.Mcp;
 using Chaox.Api.IntegrationTests.TestSupport;
 using Chaox.Application.Runs;
+using Chaox.Infrastructure.Database;
 using FluentAssertions;
+using Jagveer.Platform.Runtime.Downloads;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Parquet;
 using Xunit;
@@ -46,10 +49,10 @@ public class MetricsParquetApiTests
     }
 
     private static async Task<(ChaoxApiFactory Factory, HttpClient Client, InMemoryObjectStorage Storage, Guid Run)> EndedRunAsync(
-        string? metricsCsv = null, string? plan = null)
+        string? metricsCsv = null, string? plan = null, Dictionary<string, string?>? settings = null)
     {
         var storage = new InMemoryObjectStorage();
-        var factory = RunsApiTests.Factory(new FakeCloudRunner(), storage: storage);
+        var factory = RunsApiTests.Factory(new FakeCloudRunner(), settings, storage);
         if (plan is not null) factory.Plan = plan;
         var client = factory.CreateClient();
         var run = await RunsApiTests.StartBatchAsync(client, await client.CreateSimulationIdAsync());
@@ -61,12 +64,22 @@ public class MetricsParquetApiTests
         return (factory, client, storage, run);
     }
 
-    [PostgresFact]
-    public async Task RefusedDownloads_DoNotFetchMetricsOrStreamAnExport()
+    /// <summary>At the plan's downloads, and at the end of a visitor's share where the plan has no such limit.</summary>
+    [PostgresTheory]
+    [InlineData(0, "download-limit")]
+    [InlineData(null, "rate-limited")]
+    public async Task RefusedDownloads_DoNotFetchMetricsOrStreamAnExport(int? limitMb, string code)
     {
-        var (factory, _, storage, run) = await EndedRunAsync(plan: TestClaims.Limited("monthly_delivery_mb", 0));
+        var (factory, _, storage, run) = await EndedRunAsync(plan: limitMb is { } limit ? TestClaims.Limited("monthly_delivery_mb", limit) : null,
+            settings: new() { ["RateLimits:VisitorDownloadsMb"] = "512" });
         await using var dispose = factory;
         var anonymous = factory.Anonymous();
+        if (limitMb is null)
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            foreach (var workspace in await scope.ServiceProvider.GetRequiredService<ChaoxDbContext>().Workspaces.Select(w => w.ExternalId).ToListAsync())
+                factory.Services.GetRequiredService<VisitorShares>().TryTake("unknown", workspace, null, long.MaxValue / 2).Should().BeTrue();
+        }
         var links = factory.Services.GetRequiredService<ISignedLinks>();
         var query = new RunDataRequest(false, null, 1, true, 100000).ToQuery();
         storage.Downloaded.Clear();
@@ -74,7 +87,7 @@ public class MetricsParquetApiTests
         {
             var refused = await anonymous.GetAsync(new Uri(links.Create(path)).PathAndQuery);
             refused.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
-            (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be("download-limit");
+            (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be(code);
         }
         storage.Downloaded.Should().NotContain(uri => uri.EndsWith("/metrics.csv"));
     }

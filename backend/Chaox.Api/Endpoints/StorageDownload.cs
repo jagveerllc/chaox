@@ -31,7 +31,7 @@ internal static class StorageDownload
                     return Results.Empty;
             }
         }
-        catch (Exception ex) when (ex is not DownloadLimitException && !aborted.IsCancellationRequested)
+        catch (Exception ex) when (ex is not ProblemException && !aborted.IsCancellationRequested)
         {
             return Failed(new FileUnavailableException(ex));
         }

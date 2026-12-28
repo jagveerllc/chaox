@@ -482,7 +482,7 @@ public static class RunsEndpoints
             open = await recordings.OpenAsync(run, RunFiles.Metrics, cancellationToken,
                 count: bytes => downloads.CountAsync(run.WorkspaceId, signed ? null : caller?.Id, bytes, cancellationToken));
         }
-        catch (Exception ex) when (ex is not (OperationCanceledException or DownloadLimitException))
+        catch (Exception ex) when (ex is not (OperationCanceledException or ProblemException))
         {
             throw new FileUnavailableException(ex);
         }

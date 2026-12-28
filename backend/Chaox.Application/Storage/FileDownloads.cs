@@ -14,7 +14,7 @@ public sealed class FileDownloads(
     DownloadMeter meter, IWorkspaceRepository workspaces, IAccessControlService access, TimeProvider time)
 {
     /// <param name="userId">Who asks, null for a visitor and for a signed link.</param>
-    /// <exception cref="DownloadLimitException">The month's downloads are used up: 429 <c>download-limit</c>.</exception>
+    /// <exception cref="ProblemException">429: the month's downloads are used up, or this visitor's share of what has no limit.</exception>
     public async Task CountAsync(Guid workspaceId, Guid? userId, long bytes, CancellationToken cancellationToken)
     {
         if (await workspaces.GetByIdAsync(workspaceId, cancellationToken) is not { } workspace)
