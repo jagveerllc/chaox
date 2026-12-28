@@ -38,6 +38,7 @@ import { AiStateService } from '@/core/services/ai-state.service';
 import { WorkspaceService } from '@/core/workspace.service';
 import { HiddenNotice } from '@jagveerllc/platform/accounts';
 import { RegionDatePipe } from '@jagveerllc/platform/i18n';
+import { BrowserActions } from '@jagveerllc/platform/measurement';
 import { CodeEditorComponent } from '@/shared/components';
 import { CommentsComponent, draftCommentsAsked } from '@/features/comments/comments.component';
 import type { LineMarker } from '@/shared/components/code-editor/code-editor.component';
@@ -1067,6 +1068,7 @@ type CodeTab = 'code' | 'ai';
   `,
 })
 export class SimulationEditPageComponent implements OnInit, OnDestroy {
+  private readonly browserActions = inject(BrowserActions);
   readonly gallery = inject(GalleryHistory);
   readonly id = input.required<string>();
 
@@ -1491,7 +1493,11 @@ export class SimulationEditPageComponent implements OnInit, OnDestroy {
     player.runWith({ ...settings, params: Object.fromEntries(params) });
   }
 
+  /** The runs that this page started or saved. The list also shows those of colleagues and API keys. */
+  private readonly ownRuns = new Set<string>();
+
   onRunSaved(run: Run): void {
+    this.ownRuns.add(run.id);
     this.runsPanel()?.upsert(run);
   }
 
@@ -1508,6 +1514,7 @@ export class SimulationEditPageComponent implements OnInit, OnDestroy {
   onServerRunEnded(run: Run): void {
     const simulation = this.simulationStore.currentSimulation();
     if (simulation?.id !== run.simulationId) return;
+    if (this.ownRuns.delete(run.id)) this.browserActions.count('execution_completed');
     void this.thumbnails.auto(simulation, async () => this.thumbnails.sourceOf(run));
   }
 
@@ -2058,6 +2065,7 @@ export class SimulationEditPageComponent implements OnInit, OnDestroy {
     try {
       const run = await firstValueFrom(this.api.createRun(id, body));
       if (this.id() !== id) return;
+      this.ownRuns.add(run.id);
       panel()?.upsert(run);
       if (run.status === 'completed')
         this.toast.success(kind === 'quick' ? 'Quick run completed.' : 'Batch run completed.');

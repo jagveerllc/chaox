@@ -14,6 +14,7 @@ using Chaox.Domain.Simulations;
 using Chaox.Domain.Users;
 using Chaox.Domain.Workspaces;
 using Jagveer.Platform.Contracts;
+using Jagveer.Platform.Runtime.Measurement;
 using Jagveer.Platform.Runtime.RateLimits;
 using Jagveer.Platform.Runtime.SignIn;
 using Jagveer.Platform.Runtime.Profiles;
@@ -78,7 +79,7 @@ public static class SimulationsEndpoints
             .Produces<ProblemDetails>(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized);
 
-        group.MapPost("/{id:guid}/versions/{versionId:guid}/publish", PublishCheckpointAsync)
+        group.MapPost("/{id:guid}/versions/{versionId:guid}/publish", PublishCheckpointAsync).MeasureOnSuccess("simulation_published")
             .RequireAuthorization()
             .Limit("saves", 60)
             .WithSummary("Publish a selected private checkpoint without changing the draft.")
@@ -92,7 +93,7 @@ public static class SimulationsEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound);
 
-        group.MapPost("/{id:guid}/versions", CreateSimulationVersionAsync)
+        group.MapPost("/{id:guid}/versions", CreateSimulationVersionAsync).MeasureOnSuccess("simulation_published")
             .RequireAuthorization()
             .Limit("saves", 60)
             .WithSummary("Publish: lock the current version and start a new editable one from it.")
@@ -189,7 +190,7 @@ public static class SimulationsEndpoints
             .WithSummary("The workspace's Deleted list, the last deleted first (members who can edit).")
             .WithDescription("eraseAtUtc is when a simulation is erased with everything it has, unless it is restored before.")
             .Produces<ListPage<DeletedSimulation>>(StatusCodes.Status200OK);
-        workspace.MapPost("/simulations", CreateSimulationAsync).WithTags("Simulations").WithName("CreateSimulation")
+        workspace.MapPost("/simulations", CreateSimulationAsync).MeasureOnSuccess("simulation_created").WithTags("Simulations").WithName("CreateSimulation")
             .Limit("saves", 60)
             .WithRequestBodyLimit();
         return workspace;

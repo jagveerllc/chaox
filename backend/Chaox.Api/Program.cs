@@ -49,6 +49,7 @@ using Jagveer.Platform.Runtime.Email;
 using Jagveer.Platform.Runtime.Handlers;
 using Jagveer.Platform.Runtime.Hosting;
 using Jagveer.Platform.Runtime.Keys;
+using Jagveer.Platform.Runtime.Measurement;
 using Jagveer.Platform.Runtime.Problems;
 using Jagveer.Platform.Runtime.Profiles;
 using Jagveer.Platform.Runtime.RateLimits;
@@ -213,6 +214,7 @@ app.MapProfiles();
 app.MapReports();
 app.MapApiKeys();
 app.MapSettings();
+app.MapBrowserActions("execution_completed");
 app.MapPages();
 
 var api = app.MapGroup("/api");

@@ -6,6 +6,7 @@ import { StubAuthProvider } from '@jagveerllc/platform/testing';
 import { ActivatedRoute, convertToParamMap, Router, provideRouter } from '@angular/router';
 import type { Settings } from '@/core/settings';
 import { ConfirmService, ToastService, UnsavedChanges } from '@jagveerllc/platform/ui';
+import { BrowserActions } from '@jagveerllc/platform/measurement';
 import { fakePlayerPages } from '@/player/player.testing';
 import { AiStateService } from '@/core/services';
 import { CodeEditorComponent } from '@/shared/components';
@@ -1050,6 +1051,21 @@ describe('SimulationEditPageComponent', () => {
       expect(row.getAttribute('data-status')).toBe('completed');
       expect(row.textContent).toContain('mean_height');
       expect(row.textContent).toContain('31.51');
+    });
+
+    it('counts a run that ends when it was started here, and not one of somebody else', async () => {
+      const view = render();
+      const count = vi.spyOn(TestBed.inject(BrowserActions), 'count');
+      view.listRequests()[0].flush([]);
+
+      const starting = view.component.startQuickRun();
+      view
+        .runRequests()[0]
+        .flush(run({ hasRecording: true }), { status: 201, statusText: 'Created' });
+      await starting;
+      view.component.onServerRunEnded(run({ id: 'run-of-a-colleague', hasRecording: true }));
+
+      expect(count.mock.calls).toEqual([['execution_completed']]);
     });
 
     it("sends unsaved code with the run settings and the player's values", async () => {
