@@ -299,13 +299,15 @@ public sealed partial class ChaoxTools(
             if (Str(args, "workspace") is { } slug && !await IsWorkspaceAsync(simulation.WorkspaceId, slug, cancellationToken))
                 throw ToolErrorException.InvalidInput($"Simulation {simulationText} isn't in workspace {slug}; leave workspace out.");
             command = new CreateRunCommand(caller.UserId, simulation.Id, kind, caller.Origin, code, Element(args["params"]),
-                Long(args, "seed"), Int(args, "steps"), Double(args, "dt"), Version: version, Changes: Element(args["changes"]));
+                Long(args, "seed"), Int(args, "steps"), Double(args, "dt"), Version: version, Changes: Element(args["changes"]),
+                LlmTokenLimit: caller.RunLlmTokens);
         }
         else
         {
             var workspace = await WorkspaceAsync(caller, Str(args, "workspace"), cancellationToken);
             command = new CreateRunCommand(caller.UserId, null, kind, caller.Origin, code, Element(args["params"]),
-                Long(args, "seed"), Int(args, "steps"), Double(args, "dt"), WorkspaceSlug: workspace.Slug, Changes: Element(args["changes"]));
+                Long(args, "seed"), Int(args, "steps"), Double(args, "dt"), WorkspaceSlug: workspace.Slug, Changes: Element(args["changes"]),
+                LlmTokenLimit: caller.RunLlmTokens);
         }
 
         // Once asked for, the run is created whatever happens to the caller meanwhile, and the caller hears of it before

@@ -105,6 +105,12 @@ public sealed class Run : IListed
     /// </summary>
     public string? ChangesJson { get; private set; }
 
+    /// <summary>
+    /// The most <c>ai_tokens</c> that the run's model calls may use, when that is less than any run may: what the
+    /// assistant's other test runs in the same answer left. Null for every other run.
+    /// </summary>
+    public long? LlmTokenLimit { get; private set; }
+
     /// <summary>The seed (0 to 2^32-1). Chosen by the API when the caller gave none, so every run is reproducible.</summary>
     public long Seed { get; private set; }
 
@@ -253,7 +259,8 @@ public sealed class Run : IListed
         int timeLimitSeconds,
         DateTime? expiresAtUtc,
         bool publicationVerified = false,
-        string? changesJson = null)
+        string? changesJson = null,
+        long? llmTokenLimit = null)
     {
         if (publicationVerified && simulationVersionId is null)
             throw new ArgumentException("Public runs must name a published version.", nameof(simulationVersionId));
@@ -269,6 +276,7 @@ public sealed class Run : IListed
 
         Init(workspaceId, createdByUserId, simulationId, simulationVersionId, kind, origin, codeSha256, paramsJson, seed, expiresAtUtc);
         ChangesJson = changesJson;
+        LlmTokenLimit = llmTokenLimit;
         Steps = steps;
         Dt = dt;
         RecordEvery = recordEvery;

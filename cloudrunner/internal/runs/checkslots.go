@@ -9,8 +9,9 @@ import (
 
 // checkSlots shares the places for checks between the people who ask for them,
 // so that nobody can keep everyone else's checks from running: one person gets
-// at most half of the places, the rest of their checks wait, and a place that
-// becomes free goes to whoever waits and has the fewest checks running.
+// at most maxPerPerson of the places, and with few places half of them, rounded
+// up. The rest of their checks wait, and a place that becomes free goes to whoever waits and has
+// the fewest checks running. So more places are places for more people.
 type checkSlots struct {
 	size       int // checks at once
 	perPerson  int // of one person at once, and as many more may wait
@@ -22,13 +23,15 @@ type checkSlots struct {
 	waiting []*checkWaiter // in the order they came
 }
 
+const maxPerPerson = 2
+
 type checkWaiter struct {
 	person string
 	ready  chan struct{} // closed when it has a place
 }
 
 func newCheckSlots(size int) *checkSlots {
-	return &checkSlots{size: size, perPerson: (size + 1) / 2, maxWaiting: 2 * size, running: map[string]int{}}
+	return &checkSlots{size: size, perPerson: min(maxPerPerson, (size+1)/2), maxWaiting: 2 * size, running: map[string]int{}}
 }
 
 // take waits up to wait for a place. ErrTooManyChecks: there was none in that

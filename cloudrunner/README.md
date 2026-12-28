@@ -57,8 +57,8 @@ worker's exit 3, for example while writing the recording) is `error`, with the e
 ### Places for checks
 
 Checks are free and anyone can start one, so they are shared out by person (`personId`, whichever workspace a check is
-for). `MAX_CONCURRENT_CHECKS` run at once, at most half of them one person's. As many more of theirs may wait for a
-place, and twice `MAX_CONCURRENT_CHECKS` of everyone's: for up to 30 s, or half of the time a check has to start if that
+for). `MAX_CONCURRENT_CHECKS` run at once, at most two of them one person's (one, with fewer than three places). As many more of
+theirs may wait for a place, and twice `MAX_CONCURRENT_CHECKS` of everyone's: for up to 30 s, or half of the time a check has to start if that
 is less. A place that becomes free goes to who has the fewest checks running, then to who came first. Checks that only
 read code (`static`) have as many places of their own. One person's checks may run for `CHECK_MINUTES_PER_HOUR`
 in an hour, counted from when their worker starts, and that time comes back evenly over the hour.

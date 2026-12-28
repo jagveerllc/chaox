@@ -48,6 +48,7 @@ namespace Chaox.Application.Runs.Commands;
 /// is that version's; null: the current version.
 /// </param>
 /// <param name="ParentSweep">For the scheduler only, the sweep and its immutable input snapshot (C15).</param>
+/// <param name="LlmTokenLimit">For the in-app assistant only (<see cref="Run.LlmTokenLimit"/>).</param>
 /// <remarks>
 /// Before anything runs, the workspace's entitlements are checked (<c>cloud</c>, <c>max_run_minutes</c>,
 /// <c>concurrent_cloud_runs</c>) and the run's maximum cost is reserved with the usage meter (402 when there is no
@@ -75,7 +76,8 @@ public sealed record CreateRunCommand(
     int? SweepIndex = null,
     string? ExpectedInputs = null,
     Guid? ReviewId = null,
-    JsonElement? Changes = null
+    JsonElement? Changes = null,
+    long? LlmTokenLimit = null
 ) : IRequest<Run>;
 
 public sealed class CreateRunCommandHandler(
@@ -148,7 +150,8 @@ public sealed class CreateRunCommandHandler(
             RunRetention.ExpiresAt(plan, time.GetUtcNow().UtcDateTime),
             publicationVerified: request.ParentSweep is null && versionId is { } id &&
                 simulation is { IsPublic: true } && simulation.Versions.Any(v => v.Id == id && v.IsPublished),
-            changesJson: RunJson.NormalizeChanges(request.Changes, out _));
+            changesJson: RunJson.NormalizeChanges(request.Changes, out _),
+            llmTokenLimit: request.LlmTokenLimit);
         if (request.ParentSweep is { } sweep)
             run.BelongToSweep(sweep.Id, request.SweepIndex ?? 0);
 

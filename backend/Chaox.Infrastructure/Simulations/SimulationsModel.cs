@@ -170,6 +170,7 @@ internal static class SimulationsModel
             // JSON columns are text (key order kept, as in the user's summary); the application caps their size.
             builder.Property(x => x.ParamsJson).IsRequired();
             builder.Property(x => x.ChangesJson);
+            builder.Property(x => x.LlmTokenLimit);
             builder.Property(x => x.Seed).IsRequired();
             builder.Property(x => x.Steps);
             builder.Property(x => x.Dt);

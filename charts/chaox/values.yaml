@@ -493,7 +493,7 @@ cloudrunner:
     # The chart sets the API's CloudRunner:CheckTimeoutSeconds to their sum
     # plus 30 s.
     timeoutSeconds: 20
-    # Checks at once per cloudrunner pod, at most half of them for one person;
+    # Checks at once per cloudrunner pod, at most two of them for one person;
     # as many more may only read code. The rest wait for a place for up to 30 s
     # (429 after).
     maxConcurrent: 4

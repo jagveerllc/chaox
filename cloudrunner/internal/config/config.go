@@ -46,7 +46,7 @@ type Config struct {
 	// to start (a pod's scheduling, maybe a new node, the image pull) before
 	// answering 503: StartAllowance, or CheckTimeout if that is longer.
 	CheckStartTimeout time.Duration
-	// MaxConcurrentChecks is how many checks run code at once, at most half of
+	// MaxConcurrentChecks is how many checks run code at once, at most two of
 	// them for one person. As many more may only read code. The rest wait for a
 	// place, and get 429 when that takes too long.
 	MaxConcurrentChecks int

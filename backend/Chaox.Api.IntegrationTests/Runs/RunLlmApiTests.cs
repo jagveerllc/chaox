@@ -368,6 +368,18 @@ public class RunLlmApiTests
         var overTokens = await LlmAsync(tokenClient, second, new { runId = second, maxTokens = 100, prompts = new[] { "c", "d", "e" } });
         overTokens.StatusCode.Should().Be(HttpStatusCode.Forbidden, "the used tokens plus this batch's worst case pass 300");
         (await overTokens.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString().Should().Contain("Ai:Llm:MaxTokensPerRun");
+
+        // A test run of the assistant may have less left than any run may use, and reserves no more than that.
+        var third = await RunsApiTests.StartBatchAsync(tokenClient, await tokenClient.CreateSimulationIdAsync());
+        await tokens.ExecuteDbContextAsync(db => db.Runs.Where(r => r.Id == third)
+            .ExecuteUpdateAsync(set => set.SetProperty(r => r.LlmTokenLimit, 150)));
+        (await LlmAsync(tokenClient, third, new { runId = third, maxTokens = 100, prompts = new[] { "a" } })).StatusCode.Should().Be(HttpStatusCode.OK);
+        await tokens.ExecuteDbContextAsync(async db =>
+            (await db.RunLlmUsages.SingleAsync(u => u.RunId == third)).ReservedTokens.Should().Be(150));
+        var overWhatIsLeft = await LlmAsync(tokenClient, third, new { runId = third, maxTokens = 100, prompts = new[] { "b", "c" } });
+        overWhatIsLeft.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await overWhatIsLeft.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString().Should()
+            .Contain("of its 150 tokens (what the assistant's other test runs left of Ai:Llm:MaxTokensPerRun)");
     }
 
     [PostgresFact]

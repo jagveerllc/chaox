@@ -30,7 +30,22 @@ func taken(t *testing.T, s *checkSlots, people ...string) {
 	}
 }
 
-func TestOnePersonGetsHalfOfThePlaces(t *testing.T) {
+func TestMorePlacesAreForMorePeople(t *testing.T) {
+	for size, most := range map[int]int{1: 1, 2: 1, 3: 2, 4: 2, 16: 2} {
+		s := newCheckSlots(size)
+		for range most {
+			taken(t, s, "eve")
+		}
+		if err := s.take(context.Background(), "eve", 0); !errors.Is(err, ErrTooManyChecks) {
+			t.Errorf("of %d places one person has more than %d: %v", size, most, err)
+		}
+		if size > 1 {
+			taken(t, s, "ann")
+		}
+	}
+}
+
+func TestOnePersonsChecksWaitForTheirOwn(t *testing.T) {
 	s := newCheckSlots(4)
 	taken(t, s, "eve", "eve")
 	third, fourth := waits(t, s, "eve", time.Minute), waits(t, s, "eve", time.Minute)

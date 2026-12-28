@@ -55,9 +55,10 @@ public static partial class PageEndpoints
         app.MapGet("/robots.txt", (AppInstance site) => Results.Text($"{Robots}\nSitemap: {site.PublicUrl}/sitemap.xml\n"))
             .ExcludeFromDescription();
         // Reading every simulation for each request would be the most expensive thing a stranger can ask for.
-        app.MapGet("/sitemap.xml", async (ISender sender, CancellationToken ct) =>
-                Results.Text(await sender.Send(new GetSitemapQuery(), ct), "application/xml", Encoding.UTF8))
-            .CacheOutput(policy => policy.Expire(TimeSpan.FromMinutes(10)))
+        // So there is one answer for everybody, whatever they add to the address, and it goes on when who asked first leaves.
+        app.MapGet("/sitemap.xml", async (ISender sender) =>
+                Results.Text(await sender.Send(new GetSitemapQuery(), CancellationToken.None), "application/xml", Encoding.UTF8))
+            .CacheOutput(policy => policy.Expire(TimeSpan.FromMinutes(10)).SetVaryByQuery([]).SetVaryByHost(false))
             .ExcludeFromDescription();
 
         api.MapGet("/oembed", (string? url, string? format, int? maxwidth, int? maxheight, HttpContext http, ISender sender,

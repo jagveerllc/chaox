@@ -191,7 +191,7 @@ check is of a simulation that has some.
 | `200` with a C5 result (a JSON object) | Passes it on whole to its caller. Reads `ok`, `problems` (the first `error`), `params` and, when present, `chaox` (the runtime version) |
 | `504` (the check's worker started, then passed `CHECK_TIMEOUT_SECONDS`) | Answers a failed C5 result: `{"ok": false, "problems": [{"severity": "error", "message": "The check took too long…", "phase": "limit"}], "timedOut": true}` |
 | `503` with `{"error": "…", "code": "check-not-started"}` (the worker didn't start within `JOB_START_ALLOWANCE_SECONDS`, at least `CHECK_TIMEOUT_SECONDS`: no room for its pod yet, say). The code never ran | `503` with `code` `check-not-started` and `Retry-After: 30` |
-| `429` (no place in time: `MAX_CONCURRENT_CHECKS` run, or half as many of this person) | `503` with `code` `checks-busy` and `Retry-After: 5` |
+| `429` (no place in time: `MAX_CONCURRENT_CHECKS` run, or two of this person) | `503` with `code` `checks-busy` and `Retry-After: 5` |
 | `429` with `{"error": "…", "code": "check-time-used"}` and `Retry-After` (this person's checks ran for `CHECK_MINUTES_PER_HOUR`) | `429` with `code` `check-time-used` and the same `Retry-After` |
 | Anything else, or no answer | `503` with `code` `cloud-runner-unavailable` |
 
@@ -559,6 +559,10 @@ Filters combine (all must hold), and what they leave comes in the order `sort` n
 forked first); ties go newest first. Anything else is `400`. `GET /api/workspaces/{slug}/simulations` takes the same
 filters and orders, applied to the version each of its simulations shows (the latest published one, or the editable
 one while none is published, as in `SimulationSummary`); its `updated` counts saves of any version.
+
+Visitors who aren't signed in share an answer of the gallery for 30 seconds: the first page of 24, or of the default size, in each order and
+with each `hasDataFiles`. An answer to any other question is made anew each time, and so is every answer for a person or a key. What was
+withdrawn or hidden meanwhile can still be listed that long, but it is a `404` when it is opened.
 
 #### Public pages and oEmbed
 
@@ -1124,8 +1128,8 @@ check started: time its pod spent waiting for a node doesn't count. `503` with `
 when it couldn't start the check in time (the code never ran), `cloud-runner-unavailable` when it fails or can't be
 reached, and "Server runs are disabled" without a cloudrunner.
 
-Nobody can keep other people's checks from running. One person has at most half of the cloudrunner's places at once
-(`MAX_CONCURRENT_CHECKS`), as many more of their checks wait, and a place that becomes free goes to who has the fewest
+Nobody can keep other people's checks from running. One person has at most two of the cloudrunner's places at once
+(`MAX_CONCURRENT_CHECKS`; one, with fewer than three), as many more of their checks wait, and a place that becomes free goes to who has the fewest
 checks running. One person's checks may run for 10 minutes in an hour (`CHECK_MINUTES_PER_HOUR`), which come back evenly
 over the hour: `429` with `code` `check-time-used` and `Retry-After` after that. Static checks have places of their own
 and don't count.
@@ -2139,8 +2143,9 @@ whole. Without checks the model is told it can't verify its code.
   cap aren't made: their result is a `limit-reached` error that says why.
 - At most `Ai:Agent:MaxSweepRuns` runs from the turn's sweeps together (see `sweep` above). Sweeps outlive a turn that
   finishes, so this bounds what text the model reads (a fork's code, a data file) can make one turn spend.
-- Once the turn's test runs have used as many `ai_tokens` as one run may (`Ai:Llm:MaxTokensPerRun`, C18), `run_simulation`
-  starts no more of them and answers `limit-reached`. Sweeps don't count: the person approves each.
+- The turn's test runs together may use as many `ai_tokens` as one run may (`Ai:Llm:MaxTokensPerRun`, C18). Each gets what the
+  ones before it left, and once nothing is left `run_simulation` starts no more of them and answers `limit-reached`. Sweeps
+  don't count: the person approves each.
 - The last model call is told it is the last, and only its `propose_code` is made (other tools' results would never
   be read).
 - `check_simulation`, `run_simulation`, `sweep`, `get_run_data`, `inspect_metric` and `compare_runs` take from the person's 30 a minute for
@@ -2281,7 +2286,7 @@ child (cx.llm) --socket--> run worker --token--> cloudrunner :WORKER_PORT --sign
    | `402` `feature-not-included` | The run's workspace hasn't the `ai` feature |
    | `404` | No such run |
    | `409` `run-not-active` | The run has ended, isn't a server run, or its usage was closed |
-   | `403` `llm-cap` | The batch would pass `Ai:Llm:MaxCallsPerRun`, or its worst case `Ai:Llm:MaxTokensPerRun` |
+   | `403` `llm-cap` | The batch would pass `Ai:Llm:MaxCallsPerRun`, or its worst case `Ai:Llm:MaxTokensPerRun` (for a test run of the assistant: what the answer's other test runs left of it) |
    | `402` `usage-limit` (and the other usage problems) | The usage meter wouldn't hold the batch's tokens |
 
    `max_tokens` is cut to `Ai:Llm:MaxOutputTokensPerCall` (without Gemini's thinking), and at most `Ai:Llm:MaxConcurrency` prompts of the batch go

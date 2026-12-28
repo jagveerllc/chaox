@@ -1453,7 +1453,7 @@
             "maxConcurrent": {
               "type": "integer",
               "minimum": 1,
-              "description": "Checks at once per cloudrunner pod, at most half of them for one person. The rest wait for a place, and get 429 after 30 s."
+              "description": "Checks at once per cloudrunner pod, at most two of them for one person. The rest wait for a place, and get 429 after 30 s."
             },
             "minutesPerHour": {
               "type": "integer",

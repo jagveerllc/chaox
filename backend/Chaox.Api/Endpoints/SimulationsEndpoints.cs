@@ -20,6 +20,7 @@ using Jagveer.Platform.Runtime.Profiles;
 using MediatR;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
 
@@ -27,6 +28,18 @@ namespace Chaox.Api.Endpoints;
 
 public static class SimulationsEndpoints
 {
+    /// <summary>How long visitors share an answer of the gallery, and so how long one that was withdrawn can still be listed.</summary>
+    private static readonly TimeSpan VisitorsShare = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// The questions that have a shared answer: each parameter once, spelled as the web app does. An answer is kept under the exact
+    /// text of its question, so anything looser would let a stranger fill the memory.
+    /// </summary>
+    private static readonly Dictionary<string, string[]> SharedQuestions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["limit"] = ["24"], ["sort"] = ["newest", "updated", "forks"], ["hasDataFiles"] = ["true", "false"]
+    };
+
     public static IEndpointRouteBuilder MapSimulationsEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/simulations").WithTags("Simulations").WelcomeVisitors();
@@ -91,6 +104,9 @@ public static class SimulationsEndpoints
 
         group.MapGet("/", ListSimulationsAsync)
             .AllowKeys(AgentScopes.Read)
+            // On a busy day most people come without an account and open the same few pages of it. Only they share an answer.
+            .CacheOutput(policy => policy.Expire(VisitorsShare).SetVaryByHost(false).With(context => context.HttpContext.Request.Query.All(
+                asked => asked.Value.Count == 1 && SharedQuestions.GetValueOrDefault(asked.Key)?.Contains(asked.Value.ToString()) == true)))
             .WithSummary("The public gallery: public simulations with a published version, newest first.")
             .WithDescription("packages (comma-separated, or repeated) keeps simulations whose latest published version imports every one of them; hasDataFiles=true|false keeps those with data files, or without; q keeps those whose name or description contains every one of its words; author keeps those of one person or Team, by the id of their profile, and following=true those of the people and Teams that the caller follows. sort=newest (default), updated (latest published code first) or forks (most forked first).")
             .Produces<ListPage<SimulationSummaryResponse>>(StatusCodes.Status200OK)
@@ -373,6 +389,7 @@ public static class SimulationsEndpoints
     private static async Task<IResult> ListSimulationsAsync(
         Caller? caller,
         ISender sender,
+        HttpContext http,
         [FromQuery] string? cursor,
         [FromQuery] int? limit,
         [FromQuery] string[]? packages,
@@ -383,6 +400,9 @@ public static class SimulationsEndpoints
         [FromQuery] bool? following,
         CancellationToken cancellationToken)
     {
+        // Others may wait for this answer. When the one who asked first leaves, that mustn't end their requests too.
+        if (http.Features.Get<IOutputCacheFeature>()?.Context.AllowCacheStorage == true)
+            cancellationToken = CancellationToken.None;
         var simulations = await sender.Send(
             new ListSimulationsQuery(
                 caller?.Id, cursor, limit, PackageNames(packages), hasDataFiles, q, sort, author, following == true),

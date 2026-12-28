@@ -5,6 +5,7 @@ using Chaox.Infrastructure.Database;
 using Jagveer.Platform.Runtime.Accounts;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -47,6 +48,9 @@ public class ChaoxApiFactory : WebApplicationFactory<Program>
     /// <summary>What the signed-in person's Personal workspace may do; set it before creating a client.</summary>
     public string Plan { get; set; } = TestClaims.FullPlan;
 
+    /// <summary>Where answers that visitors share are kept: nowhere, so that every test sees what is there now.</summary>
+    public IOutputCacheStore Answers { get; init; } = new NothingKept();
+
     /// <summary>This host's own database.</summary>
     public TemporaryDatabase Database => _database ??= TemporaryDatabase.Create();
 
@@ -87,6 +91,8 @@ public class ChaoxApiFactory : WebApplicationFactory<Program>
             services.AddHttpClient("accounts").ConfigurePrimaryHttpMessageHandler(() => Accounts);
             services.AddSingleton<IUsageMeter>(Meter);
 
+            services.AddSingleton(Answers);
+
             // The pollers would only add log noise in tests.
             services.RemoveAll<IHostedService>();
 
@@ -105,6 +111,16 @@ public class ChaoxApiFactory : WebApplicationFactory<Program>
             await database.DisposeAsync();
         }
         GC.SuppressFinalize(this);
+    }
+
+    private sealed class NothingKept : IOutputCacheStore
+    {
+        public ValueTask EvictByTagAsync(string tag, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+
+        public ValueTask<byte[]?> GetAsync(string key, CancellationToken cancellationToken) => ValueTask.FromResult<byte[]?>(null);
+
+        public ValueTask SetAsync(string key, byte[] value, string[]? tags, TimeSpan validFor, CancellationToken cancellationToken) =>
+            ValueTask.CompletedTask;
     }
 
     /// <summary>

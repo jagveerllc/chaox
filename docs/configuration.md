@@ -133,7 +133,7 @@ The cloudrunner reads environment variables without `:`. `cloudrunner.*` are Hel
 | `QUICK_TIME_LIMIT_SECONDS`, `QUICK_MEMORY_MB`, `QUICK_CPU_MILLICORES` | `60`, `1024`, `1000` | `cloudrunner.jobs.limits.quick` | The most a quick run gets |
 | `BATCH_TIME_LIMIT_SECONDS`, `BATCH_MEMORY_MB`, `BATCH_CPU_MILLICORES` | `3600`, `8192`, `4000` | `cloudrunner.jobs.limits.batch` | The most a batch run gets |
 | `CHECK_TIMEOUT_SECONDS` | `20` | `cloudrunner.checks.timeoutSeconds` | How long a started check may take |
-| `MAX_CONCURRENT_CHECKS` | `4` | `cloudrunner.checks.maxConcurrent` | How many checks go at once, at most half of them for one person. As many more may only read code. The rest wait for a place for up to 30 seconds |
+| `MAX_CONCURRENT_CHECKS` | `4` | `cloudrunner.checks.maxConcurrent` | How many checks go at once, at most two of them for one person (one, with fewer than three). As many more may only read code. The rest wait for a place for up to 30 seconds. An installation that anyone can join needs more: 16 is enough for eight people who check at the same moment |
 | `CHECK_MINUTES_PER_HOUR` | `10` | `cloudrunner.checks.minutesPerHour` | How long one person's checks may run in an hour, as checks aren't metered. `0` is no limit |
 | `JOB_START_ALLOWANCE_SECONDS` | `120` | `cloudrunner.jobs.startAllowanceSeconds` | The time a pod gets to start once a node has it, on top of the time limit. A check waits this long for its pod |
 | `RUN_TOKEN_TTL_SECONDS` | `300` | `cloudrunner.jobs.tokenTtlSeconds` | How long a run may still upload after that |

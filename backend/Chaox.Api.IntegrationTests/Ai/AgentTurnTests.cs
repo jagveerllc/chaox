@@ -14,6 +14,7 @@ using Chaox.Domain.Usage;
 using FluentAssertions;
 using Jagveer.Platform.Contracts.Problems;
 using Jagveer.Platform.Runtime.Accounts;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -800,11 +801,32 @@ public class AgentTurnTests
         var (_, events, _) = await TurnAsync(factory.CreateClient(), Ask("A walk"));
 
         runner.Submitted.Should().HaveCount(2, "600 tokens leave room for a second run, 1,200 leave none for a third");
+        await factory.ExecuteDbContextAsync(async db =>
+            (await db.Runs.OrderBy(r => r.CreatedAtUtc).Select(r => r.LlmTokenLimit).ToListAsync()).Should().Equal([1000, 400], "each gets what is left"));
         chat.Calls.ElementAt(2).LastResult.GetProperty("status").GetString().Should().Be("completed");
         var refusal = chat.Calls.ElementAt(3).LastResult.GetProperty("error");
         refusal.GetProperty("code").GetString().Should().Be("limit-reached");
         refusal.GetProperty("message").GetString().Should().Contain("language-model tokens");
         events[^1].Str("reason").Should().Be("code");
+    }
+
+    [PostgresFact]
+    public async Task ATestRunThatCouldNotBeFollowed_CountsAsAllItMayUseOfTheModel()
+    {
+        var runner = new FakeCloudRunner();
+        var chat = new ScriptedChatClient(
+            _ => [Call("run_simulation", new { code = McpTools.Source, seed = 1 })],
+            _ => [Call("run_simulation", new { code = McpTools.Source, seed = 2 })],
+            _ => [Call("propose_code", new { code = McpTools.Source, explanation = "Here." })]);
+        await using var factory = Factory(chat, runner, settings: new() { ["Ai:Llm:MaxTokensPerRun"] = "1000" });
+        // Nobody can read it any more, so nobody knows whether it ended.
+        runner.AfterRunCreated = id => factory.ExecuteDbContextAsync(db => db.Runs.Where(r => r.Id == id).ExecuteDeleteAsync());
+
+        await TurnAsync(factory.CreateClient(), Ask("A walk"));
+
+        runner.Submitted.Should().ContainSingle();
+        chat.Calls.ElementAt(1).LastResult.TryGetProperty("error", out _).Should().BeTrue();
+        chat.Calls.ElementAt(2).LastResult.GetProperty("error").GetProperty("message").GetString().Should().Contain("is still going");
     }
 
     [PostgresFact]

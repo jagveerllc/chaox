@@ -15,9 +15,10 @@ namespace Chaox.Application.Runs.Llm;
 
 /// <summary>
 /// The <c>ai_tokens</c> of a server run's model calls (C18), on its <see cref="RunLlmUsage"/>: admitting each batch
-/// within the run's caps, holding blocks of tokens with the usage meter (<c>Ai:Llm:ReserveTokens</c> at a time, within
-/// <c>Ai:Llm:MaxTokensPerRun</c>), counting what each batch used, keeping the blocks alive while the run is active, and
-/// settling at the run's end: what was used is committed against the blocks, the rest released.
+/// within the run's caps (<c>Ai:Llm:MaxTokensPerRun</c>, or <see cref="Run.LlmTokenLimit"/> when that is less), holding
+/// blocks of tokens with the usage meter (<c>Ai:Llm:ReserveTokens</c> at a time), counting what each batch used, keeping
+/// the blocks alive while the run is active, and settling at the run's end: what was used is committed against the blocks,
+/// the rest released.
 /// </summary>
 /// <remarks>
 /// Settlement runs with the run's own (<see cref="RunUsageSettlement"/>), so a run is marked settled only once both its
@@ -50,6 +51,7 @@ public sealed class RunLlmMetering(
     public async Task AdmitAsync(Run run, Workspace workspace, int calls, long estimate, CancellationToken cancellationToken)
     {
         var limits = options.Value;
+        var maxTokens = Math.Min(limits.MaxTokensPerRun, run.LlmTokenLimit ?? long.MaxValue);
         var usage = await usages.GetAsync(run.Id, cancellationToken);
         if (usage is null)
         {
@@ -75,17 +77,18 @@ public sealed class RunLlmMetering(
             if (usage.CallsLeft(limits.MaxCallsPerRun) < calls)
                 throw await CappedAsync(usage, run.Id,
                     $"The run has made {usage.Calls} of its {limits.MaxCallsPerRun} model calls (Ai:Llm:MaxCallsPerRun); this batch has {calls}.");
-            if (usage.TokensLeft(limits.MaxTokensPerRun) < estimate)
+            if (usage.TokensLeft(maxTokens) < estimate)
                 throw await CappedAsync(usage, run.Id,
-                    $"The run has used {usage.UsedTokens + usage.PendingTokens} of its {limits.MaxTokensPerRun} tokens " +
-                    $"(Ai:Llm:MaxTokensPerRun); this batch could use up to {estimate}.");
+                    $"The run has used {usage.UsedTokens + usage.PendingTokens} of its {maxTokens} tokens " +
+                    $"({(maxTokens < limits.MaxTokensPerRun ? "what the assistant's other test runs left of " : "")}Ai:Llm:MaxTokensPerRun); " +
+                    $"this batch could use up to {estimate}.");
 
             UsageHold? made = null;
             var shortfall = usage.Shortfall(estimate);
             if (shortfall > 0)
             {
                 // A block covers at least this batch; otherwise Ai:Llm:ReserveTokens, but never past the run's cap.
-                var size = Math.Max(shortfall, Math.Min(limits.ReserveTokens, limits.MaxTokensPerRun - usage.ReservedTokens));
+                var size = Math.Max(shortfall, Math.Min(limits.ReserveTokens, maxTokens - usage.ReservedTokens));
                 var user = await users.GetByIdAsync(run.CreatedByUserId, cancellationToken) ?? throw new RunNotActiveException();
                 // The random part keeps two batches that add a block at once from sharing one.
                 made = await meter.ReserveAsync(workspace.ExternalId, user.Sub, UsageMeters.AiTokens, size,

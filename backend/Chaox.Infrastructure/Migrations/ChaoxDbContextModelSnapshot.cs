@@ -162,6 +162,9 @@ namespace Chaox.Infrastructure.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<long?>("LlmTokenLimit")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("MemoryMb")
                         .HasColumnType("integer");
 

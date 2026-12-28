@@ -48,8 +48,9 @@ public sealed record AgentToolOutcome(JsonElement Result, AgentCodeEvent? Code =
 /// where its sweeps went on when it finished (<see cref="LeaveSweepsAsync"/>).
 /// </para>
 /// <para>
-/// A test run may call the model itself (<c>cx.llm()</c>), and nobody approves each one. So once the turn's test runs have
-/// used as many <c>ai_tokens</c> as one run may (<c>Ai:Llm:MaxTokensPerRun</c>), the turn starts no more of them.
+/// A test run may call the model itself (<c>cx.llm()</c>), and nobody approves each one. So the turn's test runs together may
+/// use as many <c>ai_tokens</c> as one run may (<c>Ai:Llm:MaxTokensPerRun</c>): each gets what the ones before it left, and
+/// once nothing is left the turn starts no more of them.
 /// </para>
 /// <para>
 /// Checks, runs, sweeps and <c>get_run_data</c> take from the person's budget for running tools
@@ -95,10 +96,12 @@ public sealed partial class AgentToolbox
     private readonly HashSet<string> _checkedOk = new(StringComparer.Ordinal);
     private readonly HashSet<string> _ranOk = new(StringComparer.Ordinal);
     private readonly Dictionary<Guid, string> _runs = [];
+    private readonly Dictionary<Guid, long> _runLlmTokens = [];
     private readonly Dictionary<Guid, string> _sweeps = [];
     private readonly Dictionary<Guid, int> _sweepRuns = [];
     private AgentSweepPlan? _approvedSweep;
     private int _startingRuns;
+    private long _startingLlmTokens;
     private Action<AgentEvent> _emit = _ => { };
     private int _steps;
     private (string Id, string Tool)? _open;
@@ -302,10 +305,13 @@ public sealed partial class AgentToolbox
         var code = Str(args, "code");
         if (code is null)
             return ErrorResult("invalid-input", "run_simulation needs code: the whole sim.py to run.");
-        if (await ModelTokensSpentAsync(cancellationToken))
-            return ErrorResult("limit-reached",
-                "No run started: this turn's test runs have used all the language-model tokens they may (cx.llm). " +
-                "Finish with the code you have, and tell the person that they can run it themselves.");
+        _startingLlmTokens = await LlmTokensLeftAsync(cancellationToken);
+        if (_startingLlmTokens <= 0)
+            return ErrorResult("limit-reached", _runs.Values.Any(IsGoing)
+                ? "No run started: a test run of this turn is still going and may use the language-model tokens that are left (cx.llm). " +
+                  "Wait for it with get_run first."
+                : "No run started: this turn's test runs have used all the language-model tokens they may (cx.llm). " +
+                  "Finish with the code you have, and tell the person that they can run it themselves.");
         if (Limited("run_simulation") is { } limited)
             return limited;
         var call = Pick(args, "code", "params", "changes", "dt", "seed");
@@ -317,7 +323,7 @@ public sealed partial class AgentToolbox
 
         LastTriedCode = code;
         var step = Start("run_simulation", steps is { } planned ? $"running {Plural(planned, "step")}" : "running the simulation");
-        var result = await _tools.CallAsync("run_simulation", call, _caller, cancellationToken);
+        var result = await _tools.CallAsync("run_simulation", call, _caller with { RunLlmTokens = _startingLlmTokens }, cancellationToken);
         result = await FollowAsync(result, cancellationToken);
         if (result.IsError)
             return Fail(step, "run_simulation", result);
@@ -332,10 +338,25 @@ public sealed partial class AgentToolbox
         return Element(CompactRun(run, note));
     }
 
-    /// <summary>Whether the turn's test runs have used what one run may of the model (sweeps are approved on their own).</summary>
-    private async Task<bool> ModelTokensSpentAsync(CancellationToken cancellationToken) =>
-        _runs.Count > 0 &&
-        (await _llmUsage.GetByRunIdsAsync([.. _runs.Keys], cancellationToken)).Values.Sum(u => u.UsedTokens) >= _maxRunLlmTokens;
+    /// <summary>
+    /// What the turn's next test run may use of the model: what one run may, less what the turn's others used (sweeps are
+    /// approved on their own). One that couldn't be followed to its end counts as all it may use, until it is over.
+    /// </summary>
+    private async Task<long> LlmTokensLeftAsync(CancellationToken cancellationToken)
+    {
+        if (_runs.Count == 0)
+            return _maxRunLlmTokens;
+        var usages = await _llmUsage.GetByRunIdsAsync([.. _runs.Keys], cancellationToken);
+        return _maxRunLlmTokens - _runs.Sum(run =>
+        {
+            var usage = usages.GetValueOrDefault(run.Key);
+            return IsGoing(run.Value) && usage is not { IsClosed: true }
+                ? _runLlmTokens[run.Key]
+                : usage is null ? 0 : usage.UsedTokens + usage.PendingTokens;
+        });
+    }
+
+    private static bool IsGoing(string status) => status is "queued" or "running";
 
     /// <summary>
     /// The steps of a test run, or of each run of a sweep (<paramref name="what"/>), set in <paramref name="call"/>: the
@@ -745,6 +766,7 @@ public sealed partial class AgentToolbox
     private void RunStarted(Guid runId)
     {
         _runs[runId] = "queued";
+        _runLlmTokens[runId] = _startingLlmTokens;
         _emit(new AgentRunEvent(runId, "queued"));
     }
 

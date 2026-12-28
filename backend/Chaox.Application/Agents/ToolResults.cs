@@ -33,6 +33,9 @@ public sealed record ToolCaller(Guid UserId, IReadOnlySet<string> Scopes, Guid W
     /// <summary>An editor approval covers exactly this many runs after schema validation. Never a tool argument.</summary>
     internal int? ApprovedSweepRuns { get; init; }
 
+    /// <summary>The most <c>ai_tokens</c> that a run started here may use of the model (<see cref="Run.LlmTokenLimit"/>). Never a tool argument.</summary>
+    internal long? RunLlmTokens { get; init; }
+
     /// <summary>A person with every scope (the in-app agent).</summary>
     public static ToolCaller Person(Guid userId, Guid workspaceId, RunOrigin origin) => new(userId, AllScopes, workspaceId, origin);
 }

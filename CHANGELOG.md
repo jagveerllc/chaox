@@ -2,6 +2,17 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
+## 0.42.0 (2026-12-28)
+
+- **Checks wait less when many people test their code at once.** One person now holds at most two of the places for server checks, however
+  many there are. Before, it was half of them, so two people could fill them all.
+- **The assistant's test runs keep to what is left of their AI budget.** Each run may use at most what the earlier ones of the same answer
+  left, also while one of them is still going. Before, the last one could use as much as a whole run.
+- The gallery holds more visitors: those without an account share a page for 30 seconds. For them, a simulation that was just published
+  or withdrawn shows or goes that much later.
+- For self-hosters: raise `cloudrunner.checks.maxConcurrent` when more than two people check code at once. The default of 4 is enough for two,
+  and 16 for eight ([the settings](docs/configuration.md)). The update adds a column.
+
 ## 0.41.0 (2026-12-27)
 
 - **A run ends with everything it started.** Programs that a simulation leaves running are stopped before its results are stored, so nothing
