@@ -107,7 +107,7 @@ but doesn't make it private from other runs: before the worker turns non-dumpabl
 user can open its stdin through `/proc/<pid>/fd/0` and read the token later. Process runs aren't isolated from
 each other (see Security). The cloudrunner keeps only its SHA-256 and compares
 in constant time. The token opens its own task only, and stops working when the task ends (finish, cancel, or
-its Job ending) or at `startAllowance + timeLimit + RUN_TOKEN_TTL_SECONDS` after the worker fetched its input.
+its Job ending) or at `JOB_START_ALLOWANCE_SECONDS` + the time limit + `RUN_TOKEN_TTL_SECONDS` after the worker fetched its input.
 
 | Method | Path (`/v1/tasks/{task}/...`) | |
 |---|---|---|

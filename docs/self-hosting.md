@@ -379,38 +379,22 @@ With [AI configured](#ai), add `--include-llm` for examples that call a language
 guide. If your access token expires, run the script again with a new one, and it goes
 on where it stopped. If your plans delete runs after a while, run the script again to bring them back.
 
-## Operator cutover
+## Reports
 
-Upgrade the API, worker and browser together. Two more variables, set on the backend and the worker, are off by default:
+People report simulations, comments, people and bugs. Accounts takes these reports, unless you
+[send them to Administration's Support](shared-settings.md#reports) instead. Chaox's kinds for Support are the first two. Set all of
+it on the `backend` alone, and never on the cloudrunner, a run or the player:
 
-- `AdministrationSupport__SendCopies=true` sends reviewers a copy of what was reported, and the picture, browser logs and
-  page of a bug report. Without it they get the title and ID of an item, and only the text of a bug report.
-- `AdministrationSupport__AllowPrivateHttp=true` accepts an `http` origin. Use it only inside a cluster whose network
-  policy admits nobody but the apps.
+```text
+AdministrationSupport__ItemKinds__0=simulation
+AdministrationSupport__ItemKinds__1=comment
+```
 
-Configure independent `Support.Review` and `Support.Ownership` credentials for workspace-backed cases.
-Check that an independent reviewer can see the queue and a current owner can discover the decision and
-appeal. Use a unique queue key of 32–64 random bytes encoded in single-line Base64. The selected queue
-also receives bug reports. Isolate the database and all public serving paths during feed replay.
-Before reopening traffic, verify the final feed acknowledgement and the actual visibility of every item.
-
-Accounts handles reports by default. Wait for a matched release of Accounts, Administration and the shared
-runtime supporting `AdministrationSupport` before switching. Freeze prior writers, drain pending notices, transfer
-the final authorized records and reconcile every restriction and appeal. Keep a staffed fallback during the transfer.
-
-- On the private queue use the exact instance ID and the kinds `simulation` and `comment`. Put
-  `AdministrationSupport__Enabled=true`, `AdministrationSupport__Origin` and both indexed
-  `AdministrationSupport__ItemKinds` on the backend. Reference a dedicated Secret for
-  `AdministrationSupport__ServiceKey`. Use a private HTTPS origin. Keep all operator credentials and customer
-  code outside the same runtime. Never add a key to a runner, user job or player.
-- Warm the gallery and sitemap before hiding a synthetic simulation. Check them again on every replica after the
-  feed receipt. Also test the public page, old ETag, thumbnail, oEmbed, code, runs and secret links. A separate
-  profile hold must keep the simulation hidden after an item release.
-- Exercise a restricted class, revoked link and blocked comment author. A member can moderate their own workspace
-  under its ordinary rules. The operator receives no executable run, secret link or private output. Use isolated
-  evidence review if required. Never run a simulation on the operator origin.
-- Keep profile decisions on their identity feed. Verify replays and restoration from backup with both feeds.
-  After the first new write, freeze and reconcile any new decisions before recovery.
+- With copies on, reviewers get a simulation's code as text. Nothing runs it, and nobody should run a reported simulation where
+  operators sign in.
+- A hidden simulation also leaves the sitemap, its picture, embeds and secret links. It stays hidden while either its own decision or
+  one about its workspace holds.
+- Workspaces still delete comments on their own simulations.
 
 ## Google Analytics
 

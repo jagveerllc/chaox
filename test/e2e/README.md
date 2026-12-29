@@ -2,7 +2,7 @@
 
 The whole Compose stack (nginx, the API, the cloudrunner, PostgreSQL and object storage) with two stand-ins:
 the shared packages' `test-accounts` in place of Accounts and its sign-in, and `ai-stub.mjs` in place of an AI model. CI runs everything here on
-every push to `main` (`compose_e2e` in `cloudbuild/jobs.sh`).
+every push to `main` (`stack` in `cloudbuild/jobs.sh`).
 
 From the repository root, with Docker, jq and the SPA's Node version:
 
