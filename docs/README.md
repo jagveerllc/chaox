@@ -27,7 +27,7 @@ it did and share it. Start with [Getting started](getting-started.md).
 
 - **[Self-hosting](self-hosting.md)** — Run Chaox next to Accounts with Helm or Docker Compose. Isolation of server runs, storage, traffic, backups and upgrades.
 - **[Configuration](configuration.md)** — Find every setting that is Chaox's own.
-- **[Shared settings](shared-settings.md)** — Find the settings that every app has: Accounts, name and look, links, proxies.
+- **[Shared settings](shared-settings.md)** — Configure Accounts, the name and look, links, proxies and [optional Google Analytics](shared-settings.md#google-analytics).
 
 ## How it works
 

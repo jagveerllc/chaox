@@ -111,7 +111,8 @@ helm install chaox ./charts/chaox --namespace chaox --create-namespace --wait --
 helm test chaox --namespace chaox
 ```
 
-`charts/chaox/values.yaml` explains every value and [Configuration](configuration.md) every setting. Without
+`charts/chaox/values.yaml` explains the chart values. See [Shared settings](shared-settings.md) and
+[Configuration](configuration.md) for the app settings. Without
 `postgresql.enabled: false` and `minio.enabled: false` the chart runs a PostgreSQL and a MinIO of its own. They have
 one pod, no backups and are for a trial only.
 
@@ -356,6 +357,20 @@ Three of the demos are guides ([Features](features.md#sharing-and-versions)): th
 to the text. The script runs them on the server the first time, which takes a few minutes and counts towards the
 workspace's usage. An access token lasts a few minutes: when it has expired, run the script again with a new one, and it goes
 on where it stopped. If your plans delete runs after a while, run the script again to bring them back.
+
+## Google Analytics
+
+Google Analytics 4 (GA4) is **off by default**. To count the actions below, use your own web stream and
+[configure the API and website consent flow](shared-settings.md#google-analytics). The API counts successful actions by
+signed-in visitors who opted in. The first eligible action also sends `activation`.
+
+The editor reports a completed run without sending its code, inputs or recordings to Google.
+
+| Event | When Chaox counts it |
+| --- | --- |
+| `simulation_created` | Someone creates a simulation |
+| `execution_completed` | The editor sees a run it started or saved complete with a recording |
+| `simulation_published` | Someone publishes a checkpoint or creates a version |
 
 ## Monitoring
 

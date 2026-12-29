@@ -6,8 +6,11 @@ description: "Every setting that is Chaox's own: AI, server runs, limits, storag
 What every app has, from Accounts and the database to the instance's name and look, is on [Shared settings](shared-settings.md). This page
 has the rest.
 
+[Google Analytics](shared-settings.md#google-analytics) is optional and off by default. Set `Analytics:*` only
+on the API. The [self-hosting guide](self-hosting.md#google-analytics) lists the events.
+
 The API reads environment variables with `__` in place of `:`, such as `Ai__Provider`. With Helm, use the value in the
-third column, or put any setting under `config.extraAppSettings`. The cloudrunner and the web server have
+third column, or put other non-secret settings under `config.extraAppSettings`. The cloudrunner and the web server have
 [variables of their own](#cloudrunner). A wrong value stops the start with a message that names the setting.
 
 ## App
