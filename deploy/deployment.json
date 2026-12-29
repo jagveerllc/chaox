@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "chaox",
+  "topology": "execution",
+  "resource": "assistant",
+  "defaults": {
+    "execution": false
+  },
+  "requiredServices": [
+    "api",
+    "web",
+    "database"
+  ],
+  "capabilities": {
+    "connectors": {
+      "requires": [],
+      "services": [
+        "accounts"
+      ]
+    },
+    "execution": {
+      "requires": [],
+      "services": [
+        "cloudrunner",
+        "storage"
+      ]
+    },
+    "apiKeys": {
+      "requires": [],
+      "services": []
+    },
+    "mcp": {
+      "requires": [],
+      "services": []
+    }
+  }
+}
