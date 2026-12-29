@@ -37,10 +37,13 @@ saved at once.
 
 ## Report a bug
 
-**Report a bug** in the account menu writes to the people who run this instance. Say what went wrong. A screenshot of
-the page and the browser's logs come with it unless you leave them out, and you see both before you send them. An answer
-comes to your email address. What a simulation draws stays blank in the picture, because the app can't read it. If the
-menu doesn't have it, this instance takes reports in another way.
+Choose **Report a bug** in the account menu and say what went wrong. Leave out passwords and private data.
+On an installation with [Support](self-hosting.md#operator-cutover), the report includes your description,
+account identifier and app version. The app skips screenshots and browser logs. Check Support for replies.
+
+On the default Accounts route, review the screenshot and browser logs before sending. You can leave either
+out. Replies go to your email address. Simulation output stays blank in the picture because the app cannot read it.
+If the menu has no reporting option, use the installation's support contact.
 
 ## What others can see
 
@@ -98,9 +101,12 @@ Accounts.
 
 **Report** is under **Info** on a public simulation, on what a secret link opens, on a comment and on a person's page. It needs
 an account. Someone without one can send a copyright notice from there by email, to the address in the `support` link
-(`mailto:`). Chaox sends a copy of what they see to Accounts, where every app's reports wait in one queue. Moderators decide
-there, and Chaox reads their decisions every 30 seconds. Accounts can also hide something by itself once several people have
-reported it.
+(`mailto:`). Accounts handles reports by default.
+
+When an installation uses [Support](self-hosting.md#operator-cutover), the private queue receives your
+category, reason and a reference to the simulation or comment. Chaox checks for decisions every five seconds.
+Three separate ordinary reports can temporarily hide an item until review. Check Support for the decision
+and appeal. Profile reports continue through Accounts.
 
 - **A hidden simulation** is there only for its workspace, which sees **Hidden by a moderator** with a link to the decision,
   where they can appeal. Its page, code, files, runs, embeds, link previews and secret links stop working for everyone else.
@@ -108,8 +114,8 @@ reported it.
 - **A hidden person or Team** has nothing public here, and can publish nothing new for everyone (`profile-hidden`). Others don't
   see a hidden person's comments either, and they can't write new ones.
 
-Showing it again puts everything back as it was. Nobody can report their own work, and one person can send 20 reports a day
-over all apps.
+A separate restriction can keep an item hidden after an appeal. Nobody can report their own work. The ordinary
+report limit is 20 per day. On the Support route separate copyright submissions are exempt.
 
 ## Plans
 

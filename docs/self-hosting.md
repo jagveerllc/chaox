@@ -381,7 +381,17 @@ on where it stopped. If your plans delete runs after a while, run the script aga
 
 ## Operator cutover
 
-This version uses Accounts for reports. Wait for a matched release of Accounts, Administration and the shared
+For source builds, the staged 0.1.7 locks use [locally packed SDK archives](https://github.com/jagveerllc/packages/blob/main/docs/consumers.md#preview-a-matched-build-before-publication).
+Use the preview procedure in the matching packages checkout until all five artifacts are published and
+the application locks have been refreshed against that release. Upgrade the API, worker and browser together.
+
+Configure independent `Support.Review` and `Support.Ownership` credentials for workspace-backed cases.
+Check that an independent reviewer can see the queue and a current owner can discover the decision and
+appeal. Use a unique queue key of 32–64 random bytes encoded in single-line Base64. The selected queue
+also receives text-only bug reports. Isolate the database and all public serving paths during feed replay.
+Before reopening traffic, verify the final feed acknowledgement and the actual visibility of every item.
+
+Accounts handles reports by default. Wait for a matched release of Accounts, Administration and the shared
 runtime supporting `AdministrationSupport` before switching. Freeze prior writers, drain pending notices, transfer
 the final authorized records and reconcile every restriction and appeal. Keep a staffed fallback during the transfer.
 

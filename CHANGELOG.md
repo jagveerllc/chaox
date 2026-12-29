@@ -4,6 +4,8 @@ Changes for people using Chaox, agents and self-hosters.
 
 ## Unreleased
 
+- Use the shared 0.1.7 backend, worker and browser packages together. The
+  [optional Support integration](docs/self-hosting.md#operator-cutover) for reports and decisions is off by default.
 - Moderation decisions invalidate cached gallery and sitemap answers across replicas. Reports recheck the
   visibility of comments and omit run and sweep IDs from their context.
 

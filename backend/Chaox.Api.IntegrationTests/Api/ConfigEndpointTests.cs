@@ -19,7 +19,8 @@ public class ConfigEndpointTests
         var root = config.RootElement;
 
         // Everything but the settings is the shared packages', and tested there.
-        PropertyNames(root).Should().Equal("app", "signIn", "account", "customization", "bugReports", "settings");
+        PropertyNames(root).Should().Equal("app", "signIn", "account", "customization", "bugReports", "textOnlyBugReports", "settings");
+        root.GetProperty("textOnlyBugReports").GetBoolean().Should().BeFalse();
         root.GetProperty("app").GetProperty("name").GetString().Should().Be("Chaox");
         root.GetProperty("signIn").GetProperty("clientId").GetString().Should().Be("chaox");
 
@@ -175,6 +176,23 @@ public class ConfigEndpointTests
     }
 
     private static JsonElement Settings(JsonDocument config) => config.RootElement.GetProperty("settings");
+
+    [PostgresFact]
+    public async Task SupportIntakeExposesTextOnlyModeWithoutPrivateCredentials()
+    {
+        const string origin = "https://private.example.test";
+        var key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        using var config = await GetConfigAsync(new()
+        {
+            ["AdministrationSupport:Enabled"] = "true",
+            ["AdministrationSupport:Origin"] = origin,
+            ["AdministrationSupport:ServiceKey"] = key
+        });
+        var root = config.RootElement;
+        root.GetProperty("bugReports").GetBoolean().Should().BeTrue();
+        root.GetProperty("textOnlyBugReports").GetBoolean().Should().BeTrue();
+        root.GetRawText().Should().NotContain(origin).And.NotContain(key);
+    }
 
     private static async Task<JsonDocument> GetConfigAsync(Dictionary<string, string?> settings)
     {
