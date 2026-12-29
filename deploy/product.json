@@ -21,5 +21,27 @@
   "meterUnits": {
     "chaox.ai_tokens": "token",
     "chaox.cloud_cpu_seconds": "second"
-  }
+  },
+  "connectorScopes": [
+    {
+      "scope": "chaox.read",
+      "label": "Read simulations and results",
+      "detail": "Includes summaries, metrics, charts and replays. Raw input files and logs stay in Chaox.",
+      "viewers": true
+    },
+    {
+      "scope": "chaox.source",
+      "label": "Read saved simulation code"
+    },
+    {
+      "scope": "chaox.write",
+      "label": "Create and edit private simulations"
+    },
+    {
+      "scope": "chaox.run",
+      "label": "Propose runs and parameter sweeps",
+      "detail": "You review the size and approve each proposal in Chaox before it uses workspace compute.",
+      "feature": "cloud"
+    }
+  ]
 }
