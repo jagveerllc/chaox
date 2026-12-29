@@ -561,8 +561,10 @@ filters and orders, applied to the version each of its simulations shows (the la
 one while none is published, as in `SimulationSummary`); its `updated` counts saves of any version.
 
 Visitors who aren't signed in share an answer of the gallery for 30 seconds: the first page of 24, or of the default size, in each order and
-with each `hasDataFiles`. An answer to any other question is made anew each time, and so is every answer for a person or a key. What was
-withdrawn or hidden meanwhile can still be listed that long, but it is a `404` when it is opened.
+with each `hasDataFiles`. An answer to any other question is made anew each time, and so is every answer for a person or a key. Withdrawals
+may remain listed for that period, but direct reads check access again. The gallery and sitemap include the
+applied item and profile feed positions in their cache keys. A new moderation decision invalidates existing answers
+across replicas when its cursor commits.
 
 #### Public pages and oEmbed
 
@@ -1034,8 +1036,9 @@ Everyone has one profile for all apps, kept in Accounts, and so has a Team
 
 A report sends Accounts a copy of what the person sees: the name, description, readme, notes and code of the latest published
 version, or of the draft that their secret link opens, with the picture. From a link to a run or a sweep it sends the
-simulation's name and which run or sweep it is, and from a comment its text and what it is on. API keys and assistants can't
-use these routes.
+simulation's name and the kind of shared item. A comment report includes the visible text and whether it concerns
+a draft, a run or a sweep. Report context omits run and sweep IDs, shared link tokens and private outputs. Reports
+recheck the reader's access to the conversation and comment. API keys and assistants cannot use these routes.
 
 ### Email when a run ends
 

@@ -25,6 +25,9 @@ public sealed record CommentNews(Comment Comment, ProfileSummary Author, Comment
 
 public interface ICommentRepository
 {
+    /// <summary>Check the same author, block and moderation rules used by the conversation before copying a report.</summary>
+    Task<bool> CanReportAsync(Guid id, Guid? readerId, bool editor, CancellationToken cancellationToken);
+
     Task<Comment?> FindAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>

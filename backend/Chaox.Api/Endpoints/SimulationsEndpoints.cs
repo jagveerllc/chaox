@@ -106,7 +106,7 @@ public static class SimulationsEndpoints
         group.MapGet("/", ListSimulationsAsync)
             .AllowKeys(AgentScopes.Read)
             // On a busy day most people come without an account and open the same few pages of it. Only they share an answer.
-            .CacheOutput(policy => policy.Expire(VisitorsShare).SetVaryByHost(false).With(context => context.HttpContext.Request.Query.All(
+            .CacheOutput(policy => policy.VaryByValue(PageEndpoints.Visibility).Expire(VisitorsShare).SetVaryByHost(false).With(context => context.HttpContext.Request.Query.All(
                 asked => asked.Value.Count == 1 && SharedQuestions.GetValueOrDefault(asked.Key)?.Contains(asked.Value.ToString()) == true)))
             .WithSummary("The public gallery: public simulations with a published version, newest first.")
             .WithDescription("packages (comma-separated, or repeated) keeps simulations whose latest published version imports every one of them; hasDataFiles=true|false keeps those with data files, or without; q keeps those whose name or description contains every one of its words; author keeps those of one person or Team, by the id of their profile, and following=true those of the people and Teams that the caller follows. sort=newest (default), updated (latest published code first) or forks (most forked first).")

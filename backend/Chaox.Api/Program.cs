@@ -130,6 +130,7 @@ services.AddScoped<ISecretLinkRepository, SecretLinkRepository>();
 services.AddScoped<IClassRepository, ClassRepository>();
 services.AddScoped<ClassAccess>();
 services.AddScoped<ICommentRepository, CommentRepository>();
+services.AddScoped<IVisibilityVersion, VisibilityVersion>();
 services.AddScoped<CommentAccess>();
 services.AddNotificationEmails<UnseenNotifications>();
 services.AddScoped<SimulationDeletion>();

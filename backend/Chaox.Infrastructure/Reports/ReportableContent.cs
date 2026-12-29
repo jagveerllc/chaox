@@ -44,13 +44,14 @@ public sealed class ReportableContent(
             return null;
         var (target, about) = comment switch
         {
-            { RunId: { } run } => (new CommentTarget(CommentTargetKind.Run, run), $"the run {run}"),
-            { SweepId: { } sweep } => (new CommentTarget(CommentTargetKind.Sweep, sweep), $"the sweep {sweep}"),
+            { RunId: { } run } => (new CommentTarget(CommentTargetKind.Run, run), "a run"),
+            { SweepId: { } sweep } => (new CommentTarget(CommentTargetKind.Sweep, sweep), "a sweep"),
             _ => (new CommentTarget(CommentTargetKind.Draft, comment.SimulationId), "the draft")
         };
         try
         {
-            await commentAccess.RequireAsync(target, reporter, ct);
+            var reader = await commentAccess.RequireAsync(target, reporter, ct);
+            if (!await comments.CanReportAsync(id, reporter, reader.Editor, ct)) return null;
         }
         catch (RuleException)
         {
@@ -92,8 +93,8 @@ public sealed class ReportableContent(
             Text = string.Join("\n\n", texts.Where(text => !string.IsNullOrWhiteSpace(text))),
             Context = link switch
             {
-                { RunId: { } run } => $"A secret link to the run {run} of this simulation.",
-                { SweepId: { } sweep } => $"A secret link to the sweep {sweep} of this simulation.",
+                { RunId: not null } => "A secret link to a run of this simulation.",
+                { SweepId: not null } => "A secret link to a sweep of this simulation.",
                 not null => "A secret link to the draft of this simulation.",
                 null => null
             },

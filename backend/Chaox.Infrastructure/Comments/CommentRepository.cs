@@ -25,19 +25,28 @@ public sealed class CommentRepository(ChaoxDbContext db, ProfileDirectory people
     public Task<Comment?> FindAsync(Guid id, CancellationToken cancellationToken = default) =>
         db.Comments.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
-    public async Task<ListPage<CommentView>> ListAsync(
-        CommentPlace place, Guid? readerId, bool editor, string? cursor, int? limit, CancellationToken cancellationToken = default)
+    public async Task<bool> CanReportAsync(Guid id, Guid? readerId, bool editor, CancellationToken cancellationToken) =>
+        await Visible(await makers.ProfileOfAsync(readerId, cancellationToken), readerId, editor)
+            .AnyAsync(c => c.Id == id && c.HiddenAtUtc == null, cancellationToken);
+
+    private IQueryable<Comment> Visible(string? profile, Guid? readerId, bool editor)
     {
-        var profile = await makers.ProfileOfAsync(readerId, cancellationToken);
         var authors = people.VisibleTo(profile);
         if (editor)
         {
             var (seen, everyone) = (authors, people.VisibleTo(null));
             authors = db.Set<Profile>().Where(p => seen.Any(s => s.Id == p.Id) || everyone.Any(e => e.Id == p.Id));
         }
-        var page = await db.Comments.AsNoTracking()
+        return db.Comments.AsNoTracking().Where(c => c.AuthorUserId == readerId ||
+            c.HiddenAtUtc == null && db.Users.Any(u => u.Id == c.AuthorUserId && authors.Any(p => p.Sub == u.Sub)));
+    }
+
+    public async Task<ListPage<CommentView>> ListAsync(
+        CommentPlace place, Guid? readerId, bool editor, string? cursor, int? limit, CancellationToken cancellationToken = default)
+    {
+        var profile = await makers.ProfileOfAsync(readerId, cancellationToken);
+        var page = await Visible(profile, readerId, editor)
             .Where(c => c.SimulationId == place.SimulationId && c.RunId == place.RunId && c.SweepId == place.SweepId)
-            .Where(c => c.AuthorUserId == readerId || c.HiddenAtUtc == null && db.Users.Any(u => u.Id == c.AuthorUserId && authors.Any(p => p.Sub == u.Sub)))
             .NewestFirstAsync(cursor, limit, cancellationToken);
         return page.With(await ViewsAsync(page.Items, readerId, profile, cancellationToken));
     }

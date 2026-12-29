@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Chaox.Application.Authorization;
 using Chaox.Application.Simulations.Queries;
 using Chaox.Application.Simulations.Thumbnails;
 using Jagveer.Platform.Contracts;
@@ -40,6 +41,9 @@ public static partial class PageEndpoints
 
         """;
 
+    internal static async ValueTask<KeyValuePair<string, string>> Visibility(HttpContext http, CancellationToken ct) =>
+        new("visibility", await http.RequestServices.GetRequiredService<IVisibilityVersion>().ReadAsync(ct));
+
     public static void MapPages(this WebApplication app)
     {
         var name = app.Services.GetRequiredService<InstanceConfiguration>().Instance.Name ?? "Chaox";
@@ -58,7 +62,7 @@ public static partial class PageEndpoints
         // So there is one answer for everybody, whatever they add to the address, and it goes on when who asked first leaves.
         app.MapGet("/sitemap.xml", async (ISender sender) =>
                 Results.Text(await sender.Send(new GetSitemapQuery(), CancellationToken.None), "application/xml", Encoding.UTF8))
-            .CacheOutput(policy => policy.Expire(TimeSpan.FromMinutes(10)).SetVaryByQuery([]).SetVaryByHost(false))
+            .CacheOutput(policy => policy.VaryByValue(Visibility).Expire(TimeSpan.FromMinutes(10)).SetVaryByQuery([]).SetVaryByHost(false))
             .ExcludeFromDescription();
 
         api.MapGet("/oembed", (string? url, string? format, int? maxwidth, int? maxheight, HttpContext http, ISender sender,

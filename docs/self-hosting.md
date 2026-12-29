@@ -379,6 +379,26 @@ With [AI configured](#ai), add `--include-llm` for examples that call a language
 guide. If your access token expires, run the script again with a new one, and it goes
 on where it stopped. If your plans delete runs after a while, run the script again to bring them back.
 
+## Operator cutover
+
+This version uses Accounts for reports. Wait for a matched release of Accounts, Administration and the shared
+runtime supporting `AdministrationSupport` before switching. Freeze prior writers, drain pending notices, transfer
+the final authorized records and reconcile every restriction and appeal. Keep a staffed fallback during the transfer.
+
+- On the private queue use the exact instance ID and the kinds `simulation` and `comment`. Put
+  `AdministrationSupport__Enabled=true`, `AdministrationSupport__Origin` and both indexed
+  `AdministrationSupport__ItemKinds` on the backend. Reference a dedicated Secret for
+  `AdministrationSupport__ServiceKey`. Use a private HTTPS origin. Keep all operator credentials and customer
+  code outside the same runtime. Never add a key to a runner, user job or player.
+- Warm the gallery and sitemap before hiding a synthetic simulation. Check them again on every replica after the
+  feed receipt. Also test the public page, old ETag, thumbnail, oEmbed, code, runs and secret links. A separate
+  profile hold must keep the simulation hidden after an item release.
+- Exercise a restricted class, revoked link and blocked comment author. A member can moderate their own workspace
+  under its ordinary rules. The operator receives no executable run, secret link or private output. Use isolated
+  evidence review if required. Never run a simulation on the operator origin.
+- Keep profile decisions on their identity feed. Verify replays and restoration from backup with both feeds.
+  After the first new write, freeze and reconcile any new decisions before recovery.
+
 ## Google Analytics
 
 Google Analytics 4 (GA4) is **off by default**. To count the actions below, use your own web stream and

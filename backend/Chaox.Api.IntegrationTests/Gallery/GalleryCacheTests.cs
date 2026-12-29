@@ -6,6 +6,7 @@ using Chaox.Api.IntegrationTests.TestSupport;
 using Chaox.Application.Simulations.Queries;
 using FluentAssertions;
 using Jagveer.Platform.Contracts;
+using Jagveer.Platform.Runtime.Accounts;
 using MediatR;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,47 @@ namespace Chaox.Api.IntegrationTests.Gallery;
 public class GalleryCacheTests
 {
     private const string Gallery = "/api/simulations";
+
+    [PostgresFact]
+    public async Task ApplyingItemAndProfileFeedsInvalidatesWarmVisitorAndSitemapAnswers()
+    {
+        await using var factory = new ChaoxApiFactory { Answers = new Kept() };
+        var id = await GalleryApiTests.PublishedAsync(factory.SignedIn("user|ada"), McpTools.Source);
+        var visitor = factory.Anonymous();
+        async Task Visible(bool expected)
+        {
+            (await visitor.GetIdsAsync(Gallery)).Contains(id).Should().Be(expected);
+            (await visitor.GetStringAsync("/sitemap.xml")).Contains(id.ToString()).Should().Be(expected);
+        }
+
+        async Task Advance(string feed, int position)
+        {
+            await factory.ExecuteDbContextAsync(async db =>
+            {
+                var row = await db.FindAsync<FeedCursor>(feed);
+                if (row == null) row = db.Add(new FeedCursor { Feed = feed }).Entity;
+                row.Position = position;
+                await db.SaveChangesAsync();
+            });
+        }
+
+        await Visible(true);
+        var epoch = "support-" + Guid.NewGuid().ToString("N");
+        await factory.DecideAsync("simulation", id, hidden: true);
+        await Advance(epoch, 1);
+        await Visible(false);
+        await factory.HideAsync("ada");
+        await Advance("profile-changes", 1);
+        await factory.DecideAsync("simulation", id, hidden: false);
+        await Advance(epoch, 2);
+        await Visible(false);
+        await factory.HideAsync("ada", hidden: false);
+        await Advance("profile-changes", 2);
+        await Visible(true);
+        await factory.DecideAsync("simulation", id, hidden: true);
+        await Advance("report-decisions", 1);
+        await Visible(false);
+    }
 
     [PostgresFact]
     public async Task OnlyVisitorsShareAnAnswer_AndOnlyForTheSameQuestion()

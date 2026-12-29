@@ -2,6 +2,11 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
+## Unreleased
+
+- Moderation decisions invalidate cached gallery and sitemap answers across replicas. Reports recheck the
+  visibility of comments and omit run and sweep IDs from their context.
+
 ## 0.44.0 (2026-12-29)
 
 - **An installation with a website of its own can count a few actions with Google Analytics**, for people who accepted it there. It is off

@@ -148,9 +148,11 @@ public class CommentsTests
         foreach (var guest in new[] { stage.Eve, stage.Max, visitor })
             stage.Use(guest, link);
         await stage.CommentAsync(stage.Eve, "draft", "Eve's");
-        await stage.CommentAsync(stage.Max, "draft", "Max's");
+        var byMax = Id(await stage.CommentAsync(stage.Max, "draft", "Max's"));
 
         await stage.Factory.BlockAsync("max", "eve");
+        (await stage.Eve.PostAsJsonAsync("/api/reports", new { kind = "comment", id = byMax, category = "spam" }))
+            .StatusCode.Should().Be(HttpStatusCode.NotFound, "opening a draft does not grant access to a blocked comment");
         await stage.Factory.BlockAsync("eve", "mia");
         (await stage.TextsAsync(stage.Max, "draft")).Should().Equal("Max's");
         (await stage.TextsAsync(stage.Eve, "draft")).Should().Equal("Eve's");
@@ -182,9 +184,10 @@ public class CommentsTests
         item["text"]!.GetValue<string>().Should().Be("Something rude");
         item["title"]!.GetValue<string>().Should().Be("A comment on Tides");
         item["author"]!["sub"]!.GetValue<string>().Should().Be("user|mia");
-        item["context"]!.GetValue<string>().Should().Contain(stage.Sweep.ToString());
+        item["context"]!.GetValue<string>().Should().Contain("sweep").And.NotContain(stage.Sweep.ToString());
 
         await stage.Factory.DecideAsync("comment", comment, hidden: true);
+        (await ReportAsync()).Should().Be(HttpStatusCode.NotFound, "an old comment ID is not read access");
         (await stage.TextsAsync(stage.Eve, "sweep")).Should().BeEmpty();
         (await stage.TextsAsync(stage.Vera, "sweep")).Should().BeEmpty();
         (await stage.Mia.GetItemsAsync(stage.On("sweep")))[0].GetProperty("hidden").GetBoolean().Should().BeTrue("its author learns what happened");

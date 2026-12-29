@@ -137,7 +137,7 @@ public class MakersTests
         (await ReportAsync(simulation)).Should().Be(HttpStatusCode.NoContent);
 
         var item = factory.Accounts.Reports.Should().ContainSingle().Subject["item"]!;
-        item["context"]!.GetValue<string>().Should().Contain(run.ToString());
+        item["context"]!.GetValue<string>().Should().Contain("run").And.NotContain(run.ToString());
         item.ToJsonString().Should().NotContain("not for the link");
     }
 
