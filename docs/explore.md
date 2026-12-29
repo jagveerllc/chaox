@@ -5,16 +5,19 @@ description: "Find public simulations, read guides, share a published revision a
 
 ## Explore
 
-**Explore** at `/simulations` has the public simulations. Anyone can open one, run it in the browser, change its
-settings and read its code, without an account. [Features](features.md#sharing-and-versions) describes the search and
-the filters.
+**Explore** at `/simulations` lists public simulations. Without an account you can open one, read its code
+and change its settings. Most run in the browser. Simulations that call a language model need a server run.
+[Features](features.md#sharing-and-versions) describes the search and filters.
+
+When you're signed out, the first page of results can take up to 30 seconds to reflect a change.
+If you open a simulation that someone has just hidden or withdrawn, its page is already unavailable.
 
 Some simulations open on a **Guide**: a text with saved runs that you play side by side on one clock, and the chart of
 a sweep. The runs are recordings, so they play at once, without Python. To write a guide of your own, put runs and
 sweeps in the [readme](features.md#sharing-and-versions).
 
-A new installation has no simulations. Its operator can publish the [examples](examples.md) there, three of them with
-guides ([Demo simulations](self-hosting.md#demo-simulations)).
+A new installation has no simulations. Its operator can [publish the examples](self-hosting.md#demo-simulations).
+The default set includes three guides. [Examples](examples.md) also lists optional simulations that use language models.
 
 ## Published simulations
 

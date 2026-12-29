@@ -27,7 +27,9 @@ cd spa/chaox && npm ci
 CHAOX_API_URL=http://localhost:8080 npm start      # http://localhost:4200, with the API and player of the Compose stack
 ```
 
-Without `CHAOX_API_URL`, `/api` goes to port 5080 and `/player` to 8080. `CHAOX_PLAYER_URL` changes only the player.
+`CHAOX_API_URL` controls `/api` (default port 5080). `CHAOX_PLAYER_URL` independently controls `/player`
+(default port 8080). With the [Accounts development stack](../../CONTRIBUTING.md#development-setup), set
+both to `http://localhost:17630`.
 
 ## Check it
 

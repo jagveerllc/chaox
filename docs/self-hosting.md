@@ -25,17 +25,21 @@ There are no public images yet. Build them from a checkout, push them to a regis
 install the chart from the same checkout:
 
 ```bash
-: "${REGISTRY:?Set your registry host and base path}"
-TAG=$(git rev-parse --short HEAD)
-build() {
-  docker build -f "docker/$1.Dockerfile" -t "$REGISTRY/images/chaox-$1:$TAG" "${@:2}" .
-  docker push "$REGISTRY/images/chaox-$1:$TAG"
-}
-build backend
-build frontend
-build cloudrunner
-build objstore
-build runtime --target runtime
+(
+  set -e
+  : "${REGISTRY:?Set your registry host and base path}"
+  TAG=$(git rev-parse --short HEAD)
+  build() {
+    docker build -f "docker/$1.Dockerfile" -t "$REGISTRY/images/chaox-$1:$TAG" "${@:2}" .
+    docker push "$REGISTRY/images/chaox-$1:$TAG"
+  }
+  build backend
+  build frontend
+  build cloudrunner
+  build objstore
+  build runtime --target runtime
+  printf 'Image tag: %s\n' "$TAG"
+)
 ```
 
 | Image | What it is |
@@ -50,7 +54,9 @@ build runtime --target runtime
 ## Helm
 
 You need Kubernetes 1.27 or later, Helm 3.8 or later, permission to create Roles, a network plugin that enforces
-NetworkPolicies and a sandboxed runtime class such as gVisor.
+NetworkPolicies and a sandboxed runtime class such as gVisor. Save the example as `my-values.yaml`.
+Replace the hosts, network ranges and runtime class with your own. Set `image.tag` to the tag printed by the build.
+Create the `chaox` namespace and its [Secret](#secrets) before installing the chart.
 
 ```yaml
 global:
@@ -107,7 +113,7 @@ ingress:
 ```
 
 ```bash
-helm install chaox ./charts/chaox --namespace chaox --create-namespace --wait --values my-values.yaml
+helm install chaox ./charts/chaox --namespace chaox --wait --values my-values.yaml
 helm test chaox --namespace chaox
 ```
 
@@ -118,12 +124,19 @@ one pod, no backups and are for a trial only.
 
 ## Docker Compose
 
+Use Docker Engine 25 or later and Compose 2.20.2 or later for the health checks' startup interval.
+The Dockerfiles restore the shared packages as they build the images from your checkout.
+
 ```bash
-cp .env.example .env     # fill in the addresses of Accounts, the secret of chaox-service, and two secrets of your own
-docker compose up --build --wait
+test -e .env || cp .env.example .env
 ```
 
-The images are built from the checkout. Get the shared packages for them first, as the repository's README says.
+Set the Accounts addresses, the `chaox-service` secret and your own secrets in `.env`.
+On an existing installation, keep the current credentials when adding new settings.
+
+```bash
+docker compose up --build --wait
+```
 
 Open `http://localhost:8080`. The stack holds PostgreSQL, MinIO, the API, the web app and a cloudrunner that runs
 simulations **without a sandbox**, so use it alone or with people you trust with the machine. Everything listens on
@@ -346,16 +359,24 @@ lets simulations call a model with `cx.llm`. Every call counts towards the works
 `scripts/seed-demos.py` publishes the examples that ship with Chaox in one of your workspaces, so that the gallery
 isn't empty. It needs Python 3 and an access token of a person who can edit that workspace. An API key can't publish.
 
+Use a dedicated demo workspace. The script matches simulations by name and makes each match public,
+even if its code hasn't changed. It can overwrite a draft and delete draft data files the example
+doesn't use. Published versions keep their files. Two simulations with the same name stop the import.
+
+Three default examples have [guides](features.md#sharing-and-versions) with runs and sweeps.
+The first import runs these on the server and counts toward the workspace's usage, even with AI off.
+Set `CHAOX_TOKEN` in your environment and replace `demos` with the team's workspace slug. Preview the changes first.
+
 ```bash
-CHAOX_TOKEN=... python3 scripts/seed-demos.py --url https://chaox.example.com --workspace demos --dry-run
+python3 scripts/seed-demos.py --url https://chaox.example.com --workspace demos --dry-run
 ```
 
-Run it again after an upgrade: it matches simulations by name and publishes a new version only when an example
-changed. Examples that call a language model are left out unless you add `--include-llm`.
+Review the list and repeat without `--dry-run` to publish. Add `--only bank_queue` to publish just the
+[getting started example](getting-started.md#compare-a-bank-queue). Repeat the preview after an upgrade.
+The script publishes a new version when the source code or data files differ from the last published version.
 
-Three of the demos are guides ([Features](features.md#sharing-and-versions)): their page plays runs and charts a sweep next
-to the text. The script runs them on the server the first time, which takes a few minutes and counts towards the
-workspace's usage. An access token lasts a few minutes: when it has expired, run the script again with a new one, and it goes
+With [AI configured](#ai), add `--include-llm` for examples that call a language model, including the town meeting
+guide. If your access token expires, run the script again with a new one, and it goes
 on where it stopped. If your plans delete runs after a while, run the script again to bring them back.
 
 ## Google Analytics

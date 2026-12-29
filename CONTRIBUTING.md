@@ -13,27 +13,28 @@ welcome. By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ## Development setup
 
-You need the .NET 10 SDK, Node.js 22.22.3+ (22.x) or 24.15+ (24.x), [uv](https://docs.astral.sh/uv/) (it fetches Python 3.14), Go 1.27 and
-Docker. Chaox needs Accounts to sign people in. There are two ways to have it:
+You need the .NET 10 SDK, Node.js 22.22.3+ (22.x) or 24.15+ (24.x), [uv](https://docs.astral.sh/uv/) (it fetches Python 3.14),
+Go 1.27, Docker Engine 25 or later and Compose 2.20.2 or later.
 
-- **With Accounts**: from a checkout of the accounts repository next to this one, `make -C ../accounts/dev up DEV_APP=chaox`.
-  Its guide lists the addresses and accounts.
-- **With the tests' stand-in**, which signs in any username without a password:
-  `docker compose -f compose.yaml -f test/e2e/compose.e2e.yaml up --build --wait`. It also has a scripted AI model
-  ([test/e2e](test/e2e/README.md)).
+For the full sign-in flow, follow the [Accounts setup](README.md#run-it-on-your-computer). From this repository
+with Accounts checked out next to it, `make -C ../accounts/dev up APPS=chaox` starts both in containers.
+The API and player are then at `http://localhost:17630`.
 
-For a frontend change, start one of these for the API and sandboxed player. Use a second
-terminal at the repository root. The app imports the locally built `@chaox/player` package.
+For a frontend change, build the local `@chaox/player` package and install the web app's dependencies.
+This also installs the [test stand-in for Accounts](test/e2e/README.md), which accepts any username without a password.
+To use it and the scripted AI model, run these commands from the repository root.
 
 ```bash
 (cd player && npm ci && npm run build)
-cd spa/chaox
-npm ci
-CHAOX_API_URL=http://localhost:8080 npm start
+(cd spa/chaox && npm ci)
+docker compose -f compose.yaml -f test/e2e/compose.e2e.yaml up -d --build --wait
+(cd spa/chaox && CHAOX_API_URL=http://localhost:8080 npm start)
 ```
 
-Open <http://localhost:4200>. Both proxies now point at the Compose frontend on port 8080.
-Set `CHAOX_PLAYER_URL` too if you changed that port. See the [web app README](spa/chaox/README.md#run-it).
+Open <http://localhost:4200>. Both proxies point at the Compose frontend on port 8080.
+If you already started the Accounts stack, skip the `docker compose` command and set both `CHAOX_API_URL`
+and `CHAOX_PLAYER_URL` to `http://localhost:17630` for `npm start`. The [web app README](spa/chaox/README.md#run-it)
+explains the proxy defaults.
 
 ### Running services from source
 
