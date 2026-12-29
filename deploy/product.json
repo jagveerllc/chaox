@@ -17,5 +17,9 @@
   "meters": [
     "chaox.ai_tokens",
     "chaox.cloud_cpu_seconds"
-  ]
+  ],
+  "meterUnits": {
+    "chaox.ai_tokens": "token",
+    "chaox.cloud_cpu_seconds": "second"
+  }
 }
