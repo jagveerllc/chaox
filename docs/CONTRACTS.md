@@ -349,8 +349,8 @@ Content the caller can't read is `404`, so private IDs aren't revealed. A worksp
 ### Configuration
 
 `GET /api/config` (anyone, never cached) has what every app's has (`app`, `signIn`, `account`, `customization`, `bugReports`,
-`textOnlyBugReports` to skip screenshots, logs and page details) and Chaox's own
-`settings`:
+`textOnlyBugReports` to skip screenshots, logs and page details, `supportAnswersBugReports` when Support takes them) and
+Chaox's own `settings`:
 
 ```json
 {

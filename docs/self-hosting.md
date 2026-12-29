@@ -381,14 +381,17 @@ on where it stopped. If your plans delete runs after a while, run the script aga
 
 ## Operator cutover
 
-For source builds, the staged 0.1.7 locks use [locally packed SDK archives](https://github.com/jagveerllc/packages/blob/main/docs/consumers.md#preview-a-matched-build-before-publication).
-Use the preview procedure in the matching packages checkout until all five artifacts are published and
-the application locks have been refreshed against that release. Upgrade the API, worker and browser together.
+Upgrade the API, worker and browser together. Two more variables, set on the backend and the worker, are off by default:
+
+- `AdministrationSupport__SendCopies=true` sends reviewers a copy of what was reported, and the picture, browser logs and
+  page of a bug report. Without it they get the title and ID of an item, and only the text of a bug report.
+- `AdministrationSupport__AllowPrivateHttp=true` accepts an `http` origin. Use it only inside a cluster whose network
+  policy admits nobody but the apps.
 
 Configure independent `Support.Review` and `Support.Ownership` credentials for workspace-backed cases.
 Check that an independent reviewer can see the queue and a current owner can discover the decision and
 appeal. Use a unique queue key of 32–64 random bytes encoded in single-line Base64. The selected queue
-also receives text-only bug reports. Isolate the database and all public serving paths during feed replay.
+also receives bug reports. Isolate the database and all public serving paths during feed replay.
 Before reopening traffic, verify the final feed acknowledgement and the actual visibility of every item.
 
 Accounts handles reports by default. Wait for a matched release of Accounts, Administration and the shared

@@ -19,7 +19,7 @@ public class ConfigEndpointTests
         var root = config.RootElement;
 
         // Everything but the settings is the shared packages', and tested there.
-        PropertyNames(root).Should().Equal("app", "signIn", "account", "customization", "bugReports", "textOnlyBugReports", "settings");
+        PropertyNames(root).Should().Equal("app", "signIn", "account", "customization", "bugReports", "textOnlyBugReports", "supportAnswersBugReports", "settings");
         root.GetProperty("textOnlyBugReports").GetBoolean().Should().BeFalse();
         root.GetProperty("app").GetProperty("name").GetString().Should().Be("Chaox");
         root.GetProperty("signIn").GetProperty("clientId").GetString().Should().Be("chaox");
@@ -191,6 +191,7 @@ public class ConfigEndpointTests
         var root = config.RootElement;
         root.GetProperty("bugReports").GetBoolean().Should().BeTrue();
         root.GetProperty("textOnlyBugReports").GetBoolean().Should().BeTrue();
+        root.GetProperty("supportAnswersBugReports").GetBoolean().Should().BeTrue();
         root.GetRawText().Should().NotContain(origin).And.NotContain(key);
     }
 
