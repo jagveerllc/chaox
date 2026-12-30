@@ -49,8 +49,7 @@ public static class SweepPlanner
             return allowances;
         }
 
-        var reserve = slots >= 2 ? 1 : 0;
-        var free = Math.Max(0, slots - reserve - activeRuns);
+        var free = Math.Max(0, WorkspacePlan.SweepCapacity(slots) - activeRuns);
         if (free == 0)
             return allowances;
 
@@ -105,15 +104,15 @@ public static class SweepPlanner
             return result;
 
         var workspace = await workspaces.GetByIdAsync(workspaceId, cancellationToken);
-        if (workspace is null || workspace.IsDeleted)
+        var limit = workspace?.PlanAt(time).Limit(EntitlementKeys.Limits.ConcurrentCloudRuns);
+        if (workspace is null || workspace.IsDeleted || limit == 0)
         {
-            // The workspace is gone: one attempt each, which ends the sweep with the reason.
+            // No slot can ever open. Let admission report the reason and end each sweep.
             foreach (var sweep in active)
                 result[sweep.Id] = 1;
             return result;
         }
 
-        var limit = workspace.PlanAt(time).Limit(EntitlementKeys.Limits.ConcurrentCloudRuns);
         var going = await sweeps.CountActiveChildrenAsync(active.Select(a => a.Id).ToList(), cancellationToken);
         var allowances = Allowances(
             limit,
@@ -335,7 +334,7 @@ public sealed class SweepScheduler(
                 // Once asked for, a run is created whatever happens to this pass (as a person's would be).
                 run = await sender.Send(command, CancellationToken.None);
             }
-            catch (LimitReachedException limit) when (limit.Limit == EntitlementKeys.Limits.ConcurrentCloudRuns)
+            catch (LimitReachedException limit) when (limit.Limit == EntitlementKeys.Limits.ConcurrentCloudRuns && limit.Max > 0)
             {
                 return; // no slot after all (another run started meanwhile): next pass
             }

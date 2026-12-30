@@ -206,6 +206,27 @@ public sealed class CreateRunCommandTests
     }
 
     [Fact]
+    public async Task ASweepCannotTakeTheLastInteractiveSlot_WhenThePlannerSawAnOlderCount()
+    {
+        _workspace.Plan = TestWorkspace.Allowed(new Dictionary<string, int?> { ["concurrent_cloud_runs"] = 2 });
+        var version = _simulation.GetCurrentVersion();
+        var sweep = new Sweep(_workspace.Workspace.Id, _workspace.User.Id, _simulation.Id, version.Id,
+            RunOrigin.Web, RunKind.Quick, version.SourceCode, RunCode.Sha256(version.SourceCode), "{}", 1, null, []);
+        // Another run gets a slot between the first count and the count under the workspace lock.
+        _runs.SetupSequence(r => r.CountActiveInWorkspaceAsync(_workspace.Workspace.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0).ReturnsAsync(1);
+
+        var problem = await Assert.ThrowsAsync<LimitReachedException>(() =>
+            CreateAsync(new CreateRunCommand(_workspace.User.Id, _simulation.Id, RunKind.Quick,
+                Source: version.SourceCode, ParentSweep: sweep, SweepIndex: 0)));
+
+        Assert.Equal("concurrent_cloud_runs", problem.Limit);
+        Assert.Single(_workspace.Meter.Reserved);
+        Assert.Equal(_workspace.Meter.Reserved, _workspace.Meter.Released);
+        _cloudRunner.Verify(c => c.SubmitRunAsync(It.IsAny<RunSubmission>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task CanceledSave_GivesTheHoldBack_AndKeepsTheOriginalFailure()
     {
         using var caller = new CancellationTokenSource();

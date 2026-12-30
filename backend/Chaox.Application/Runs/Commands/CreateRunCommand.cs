@@ -303,8 +303,11 @@ public sealed class CreateRunCommandHandler(
     private async Task RequireConcurrentRunAsync(
         WorkspaceEntitlements plan, Guid workspaceId, Sweep? parent, CancellationToken cancellationToken)
     {
-        if (plan.Limit(EntitlementKeys.Limits.ConcurrentCloudRuns) is not { } max ||
-            await runRepository.CountActiveInWorkspaceAsync(workspaceId, cancellationToken) < max)
+        if (plan.Limit(EntitlementKeys.Limits.ConcurrentCloudRuns) is not { } max)
+            return;
+        // Another run may have claimed a slot since the scheduler planned this pass.
+        var capacity = parent is null ? max : WorkspacePlan.SweepCapacity(max);
+        if (await runRepository.CountActiveInWorkspaceAsync(workspaceId, cancellationToken) < capacity)
             return;
         var sweep = parent is null ? await sweepRepository.GetBusiestInWorkspaceAsync(workspaceId, cancellationToken) : null;
         throw WorkspacePlan.NoFreeRun(max, sweep);

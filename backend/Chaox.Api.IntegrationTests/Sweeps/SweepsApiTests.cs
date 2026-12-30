@@ -301,6 +301,31 @@ public class SweepsApiTests
     }
 
     [PostgresFact]
+    public async Task WithNoRunSlots_NewSweepsAreRefused_AndQueuedOnesStopWaiting()
+    {
+        var runner = new FakeCloudRunner();
+        await using var factory = Factory(runner, new InMemoryObjectStorage());
+        var client = factory.CreateClient();
+        var simulation = await client.CreateSimulationIdAsync();
+        var path = $"/api/simulations/{simulation}/sweeps";
+        var spec = new { axes = new { n = new[] { 1, 2 } } };
+        var queued = await client.PostAsJsonAsync(path, spec);
+        var id = (await queued.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        factory.Plan = TestClaims.Limited("concurrent_cloud_runs", 0);
+        var downgraded = factory.CreateClient();
+        var refused = await downgraded.PostAsJsonAsync(path, spec);
+        await SweepTestSupport.PassAsync(factory);
+        var ended = await downgraded.GetFromJsonAsync<JsonElement>($"/api/sweeps/{id}");
+
+        ended.GetProperty("status").GetString().Should().Be("failed");
+        ended.GetProperty("error").GetProperty("code").GetString().Should().Be("limit-reached");
+        refused.StatusCode.Should().Be(HttpStatusCode.PaymentRequired);
+        (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("limit").GetString().Should().Be("concurrent_cloud_runs");
+        runner.Submissions.Should().Be(0);
+    }
+
+    [PostgresFact]
     public async Task WhenUsageRunsOut_TheSweepEndsPartial_AndKeepsItsResults()
     {
         var runner = new FakeCloudRunner();

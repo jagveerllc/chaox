@@ -16,6 +16,7 @@ import { dataFile } from '@/features/data-files/data-files.testing';
 import { listPage } from '@/api/types.testing';
 import { GitHubSourceComponent } from '@/features/github/github-source.component';
 import { SimulationEditPageComponent } from './simulation-edit.page';
+import { UnsavedCopy } from './unsaved-copy';
 
 const SOURCE = 'import chaox as cx\nparams = cx.params(n=3)\n';
 const settle = () => new Promise((resolve) => setTimeout(resolve));
@@ -765,6 +766,35 @@ describe('SimulationEditPageComponent', () => {
         other.update();
         other.fixture.destroy();
         expect(kept()).toHaveLength(1);
+      });
+
+      it("keeps another tab's newer changes when this editor closes", () => {
+        const view = render();
+        view.component.onCodeChange('mine = 1');
+        view.update();
+        const other = TestBed.runInInjectionContext(() => new UnsavedCopy());
+        other.keep(detail(), { code: 'other = 2', readme: null, base: SOURCE });
+        view.component.simulationStore.patchCurrent('sim-1', { name: 'New name' });
+        view.update();
+        view.fixture.destroy();
+        crash();
+
+        expect(render().component.kept.offer()?.code).toBe('other = 2');
+      });
+
+      it('discarding a recovery offer keeps edits made since it was offered', () => {
+        let view = render();
+        view.component.onCodeChange('old = 1');
+        view.update();
+        crash();
+
+        view = render();
+        view.component.onCodeChange('newer = 2');
+        view.update();
+        view.component.kept.forget();
+        crash();
+
+        expect(render().component.kept.offer()?.code).toBe('newer = 2');
       });
 
       it('shows both when other code was saved since, before it puts them back', () => {
