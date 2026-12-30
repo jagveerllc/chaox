@@ -478,6 +478,30 @@ test('fits a phone screen', async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath('phone.png'), fullPage: true });
 });
 
+test('the canvas stays put as step and time change width', async ({ page }) => {
+  await openPlayerPage(page);
+  await page.evaluate(() => {
+    window.player = new window.P.Player(document.querySelector('#app')!, { showStatus: false });
+    window.player.reset({ channels: { order: [], items: {} }, settings: { steps: 1000 } });
+  });
+  for (const width of [320, 440, 650, 900]) {
+    await page.setViewportSize({ width, height: 740 });
+    const tops = await page.evaluate(async () => {
+      const xy = { dtype: 'f32' as const, shape: [1, 2], data: Float32Array.of(0, 0) };
+      const positions = [];
+      for (const step of [99, 100, 101, 110]) {
+        window.player.pushFrame({ step, t: step / 10, channels: { flock: { kind: 'points', xy } } });
+        await new Promise(requestAnimationFrame);
+        positions.push(document.querySelector('canvas')!.getBoundingClientRect().top);
+      }
+      return positions;
+    });
+    expect(new Set(tops).size, `canvas at ${width}px: ${tops}`).toBe(1);
+    await expect(page.locator('.cxp-live')).toBeInViewport();
+    await expect(page.locator('.cxp-seek')).toHaveAttribute('aria-valuetext', 'step 110 / 1000 · t 11');
+  }
+});
+
 for (const name of interopNames) {
   test(`replays ${name}, recorded by the chaox runtime`, async ({ page }) => {
     await setup(page);

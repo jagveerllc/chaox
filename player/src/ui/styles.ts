@@ -128,8 +128,14 @@ export const CSS = `
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--cxp-accent-fg) 18%, transparent);
 }
 .cxp-range { accent-color: var(--cxp-accent); height: 24px; min-width: 0; cursor: pointer; }
-.cxp-seek { flex: 1 1 180px; min-width: 120px; }
-.cxp-readout { font-family: var(--cxp-mono); font-size: 12px; color: var(--cxp-fg-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cxp-seek { flex: 1 1 120px; min-width: 120px; }
+/* Wrap controls by available width, never by the number of digits in the current frame.
+   A longer readout (e.g. a sampled step) scrolls within its slot. */
+.cxp-readout {
+  display: flex; align-items: center; flex: 1 1 34ch; min-width: 0; height: 26px;
+  overflow-x: auto; scrollbar-width: thin; white-space: nowrap;
+  font-family: var(--cxp-mono); font-size: 12px; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--cxp-fg-2);
+}
 .cxp-pill {
   display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px;
   border: 1px solid var(--cxp-line); background: var(--cxp-surface-2); color: var(--cxp-fg-2);
@@ -195,6 +201,7 @@ export const CSS = `
 .cxp-fill .cxp-main .cxp-canvas { position: absolute; inset: 0; }
 @container cxp (max-width: 520px) {
   .cxp-bar { gap: 6px; padding: 8px; }
+  .cxp-readout { order: 9; flex-basis: 100%; }
   .cxp-seek { order: 10; flex-basis: 100%; }
   .cxp-body { padding: 8px; gap: 8px; }
 }
