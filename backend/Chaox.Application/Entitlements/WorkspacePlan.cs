@@ -16,8 +16,16 @@ public static class WorkspacePlan
     public static void RequireAi(this WorkspaceEntitlements plan) =>
         plan.RequireFeature(EntitlementKeys.Features.Ai, "Chaox AI isn't included in this workspace's plan.");
 
-    public static void RequireServerRuns(this WorkspaceEntitlements plan) =>
+    public static void RequireServerRuns(this WorkspaceEntitlements plan)
+    {
         plan.RequireFeature(EntitlementKeys.Features.Cloud, "Server runs aren't included in this workspace's plan.");
+        if (plan.Limit(EntitlementKeys.Limits.ConcurrentCloudRuns) == 0)
+            throw new LimitReachedException(EntitlementKeys.Limits.ConcurrentCloudRuns, 0,
+                "This workspace's plan has no slots for server runs.");
+    }
+
+    /// <summary>Leave a slot for interactive runs whenever the workspace has more than one.</summary>
+    internal static int SweepCapacity(int slots) => slots >= 2 ? slots - 1 : slots;
 
     /// <param name="count">How many simulations the workspace has, before the new one.</param>
     public static void RequireRoomForSimulation(this WorkspaceEntitlements plan, int count) =>
