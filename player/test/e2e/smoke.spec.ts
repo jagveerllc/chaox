@@ -581,6 +581,54 @@ test('low-memory playback keeps the timeline and exports identical at high scree
   expect(result[1].digest).toEqual(result[0].digest);
 });
 
+test('changing inspection details leave the fitted canvas in place', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 660 });
+  await setup(page);
+  await page.evaluate(() => {
+    document.getElementById('app')!.style.height = '100vh';
+    window.player.setFill(true);
+    window.player.reset({ channels: { order: [], items: {} } });
+  });
+  const push = (step: number) =>
+    page.evaluate((step) => {
+      window.player.pushFrame({
+        step,
+        t: step,
+        metrics: [['speed', step]],
+        channels: {
+          flock: {
+            kind: 'points',
+            bounds: [0, 0, 10, 10],
+            xy: { dtype: 'f32', shape: [1, 2], data: new Float32Array([step + 1, 5]) },
+            label: step === 1 ? 'bird '.repeat(16) : 'A',
+            heading: 0,
+            sight: 1,
+            wrap: true,
+          },
+        },
+      });
+    }, step);
+  await push(0);
+  await settle(page);
+  const canvas = page.locator('.cxp-plot-spatial canvas');
+  const detail = page.locator('.cxp-inspect-value');
+  await canvas.press(']');
+  await expect(detail).toContainText('A · x 1');
+  const initial = await canvas.boundingBox();
+  await push(1);
+  await expect(detail).toContainText('bird');
+  expect(await canvas.boundingBox()).toEqual(initial);
+  expect(
+    await detail.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
+    }),
+  ).toBeGreaterThan(0);
+  await push(2);
+  await expect(detail).toContainText('A · x 3');
+  expect(await canvas.boundingBox()).toEqual(initial);
+});
+
 test('inspects a moving ID across layers, then seeks on the chart timeline', async ({ page }) => {
   await setup(page);
   await page.evaluate(() => {

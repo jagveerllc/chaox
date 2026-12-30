@@ -270,6 +270,8 @@ export const CSS = `
 .cxp-state-keys { gap: 8px 16px; padding-block: 9px; }
 .cxp-inspect-value { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
 .cxp-inspecting .cxp-inspect-value { color: var(--cxp-warning-fg); font: 12px/1.6 var(--cxp-mono); }
+/* In a fitted panel, wrapping live coordinates onto another line would resize the canvas above them. */
+.cxp-fill .cxp-inspecting .cxp-inspect-value { block-size: 2lh; overflow-y: auto; }
 .cxp-inspect .cxp-btn { font-size: 18px; min-width: 32px; min-height: 32px; }
 .cxp-layer { max-width: 100%; overflow: hidden; }
 .cxp-layer[aria-pressed=true] { color: var(--cxp-accent-fg); border-color: var(--cxp-accent-fg); }
