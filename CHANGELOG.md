@@ -2,6 +2,15 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
+## 0.45.3 (2026-12-30)
+
+- Sweeps leave one server run free for people wherever the plan allows two or more at once, also when the plan changes during a sweep. A plan without server
+  runs refuses a sweep, and one that was waiting ends with the reason instead of waiting forever.
+- Closing or discarding an editor in one tab keeps the newer unsaved code of another tab.
+- The picture no longer moves while a recording plays: the player's toolbar, the comparison of two runs and the details of a selected object keep
+  their size.
+- The shared packages are 0.1.10.
+
 ## 0.45.2 (2026-12-30)
 
 - The account menu has one link to Accounts, **Account**. Billing and usage are in the menu of the page it opens.
