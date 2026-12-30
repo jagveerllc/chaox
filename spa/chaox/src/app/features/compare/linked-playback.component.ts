@@ -18,8 +18,8 @@ import { moveInterval, stepAtTime, type ReplayTrack } from './replay-track';
   imports: [PlayerFrameComponent],
   host: { class: 'block min-w-0 overflow-hidden panel' },
   template: `
-    <div class="flex items-center justify-between gap-1 border-b border-line px-3 py-2 text-xs">
-      <strong class="flex min-w-0 items-center gap-2" [title]="track().label">
+    <div class="flex items-center gap-1 border-b border-line px-3 py-2 text-xs">
+      <strong class="flex min-w-4 flex-1 items-center gap-2" [title]="track().label">
         <span class="size-2 shrink-0 rounded-full" [style.background-color]="track().color"></span>
         <span class="truncate">{{ track().label }}</span>
       </strong>
