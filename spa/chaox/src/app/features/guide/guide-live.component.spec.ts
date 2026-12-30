@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { StubAuthProvider } from '@jagveerllc/platform/testing';
 import { provideTestChaox } from '@/core/testing';
+import { fakePlayerPages } from '@/player/player.testing';
 import { GuideLiveComponent } from './guide-live.component';
 import type { LiveLink } from './guide-parts';
 import {
@@ -67,6 +68,36 @@ const swept = {
 };
 
 describe('GuideLiveComponent', () => {
+  it('keeps the displayed step during a seek and clears it when the player restarts', async () => {
+    const { fixture, element } = await open([link('a.1')], { 'a.1': recorded('run-a') });
+    const [page] = fakePlayerPages(element);
+    const scene = element.querySelector('app-linked-scene')!;
+    page.ready();
+    fixture.detectChanges();
+    const seek = () =>
+      page
+        .sent('control')
+        .filter((m) => m['action'] === 'seek')
+        .at(-1)!;
+    const first = seek()['id'];
+    page.say({ type: 'seeked', id: first, step: 0, t: 0 });
+    fixture.detectChanges();
+    expect(scene.textContent).toContain('Step 0');
+
+    element.querySelector<HTMLButtonElement>('button[aria-label="Next interval"]')!.click();
+    fixture.detectChanges();
+    const next = seek()['id'];
+    expect(next).not.toBe(first);
+    expect(scene.textContent).toContain('Step 0');
+    expect(scene.textContent).not.toContain('Loading');
+    page.say({ type: 'seeked', id: next, step: 1, t: 0.5 });
+    fixture.detectChanges();
+    expect(scene.textContent).toContain('Step 1');
+    page.ready();
+    fixture.detectChanges();
+    expect(scene.textContent).toContain('Loading frame');
+  });
+
   it('plays the runs of a paragraph side by side, each opened with its own link', async () => {
     const { part, fixture } = await open(
       [link('a.1', { label: 'Weak', metric: 'speed' }), link('b.2')],

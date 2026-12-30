@@ -10,6 +10,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { PlayerFrameComponent } from '@/player/player-frame.component';
+import type { RecordedPosition } from '@/player/protocol';
 import { moveInterval, stepAtTime, type ReplayTrack } from './replay-track';
 
 @Component({
@@ -17,23 +18,21 @@ import { moveInterval, stepAtTime, type ReplayTrack } from './replay-track';
   imports: [PlayerFrameComponent],
   host: { class: 'block min-w-0 overflow-hidden panel' },
   template: `
-    <div
-      class="flex flex-wrap items-center justify-between gap-1 border-b border-line px-3 py-2 text-xs"
-    >
-      <strong class="flex min-w-0 items-center gap-2">
+    <div class="flex items-center gap-1 border-b border-line px-3 py-2 text-xs">
+      <strong class="flex min-w-4 flex-1 items-center gap-2" [title]="track().label">
         <span class="size-2 shrink-0 rounded-full" [style.background-color]="track().color"></span>
         <span class="truncate">{{ track().label }}</span>
       </strong>
-      @if (frame.position(); as point) {
+      @if (!frame.position() && frame.status()?.status === 'failed') {
+        <span class="truncate text-danger-fg">Replay unavailable</span>
+      } @else if (displayed(); as point) {
         @if (point.step !== null) {
-          <span class="mono text-fg-2">Step {{ point.step }} · t {{ point.t }}</span>
+          <span class="mono truncate text-fg-2">Step {{ point.step }} · t {{ point.t }}</span>
         } @else {
-          <span class="text-warning-fg">No frame available</span>
+          <span class="truncate text-warning-fg">No frame available</span>
         }
-      } @else if (frame.status()?.status === 'failed') {
-        <span class="text-danger-fg">Replay unavailable</span>
       } @else {
-        <span class="hint">Loading frame…</span>
+        <span class="truncate text-fg-3">Loading frame…</span>
       }
     </div>
     <app-player-frame
@@ -43,6 +42,7 @@ import { moveInterval, stepAtTime, type ReplayTrack } from './replay-track';
       [sceneOnly]="true"
       [minHeight]="160"
       (started)="start()"
+      (seeked)="displayed.set($event)"
     />
   `,
 })
@@ -51,6 +51,9 @@ export class LinkedSceneComponent {
   readonly time = input.required<number>();
   private readonly frame = viewChild.required(PlayerFrameComponent);
   private readonly starts = signal(0);
+  // The old frame stays on screen during a seek. Keep its label too, while the
+  // clock still waits for the player to acknowledge the new position.
+  protected readonly displayed = signal<RecordedPosition | null>(null);
   readonly ready = computed(() => this.frame().position()?.step != null);
   readonly failed = computed(
     () =>
@@ -63,6 +66,7 @@ export class LinkedSceneComponent {
       if (!this.starts()) return;
       const track = this.track();
       const frame = this.frame();
+      this.displayed.set(null);
       untracked(() => frame.replay(track.manifest, track.fetch));
     });
     effect(() => {

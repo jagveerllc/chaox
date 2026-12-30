@@ -478,6 +478,30 @@ test('fits a phone screen', async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath('phone.png'), fullPage: true });
 });
 
+test('the canvas stays put as step and time change width', async ({ page }) => {
+  await openPlayerPage(page);
+  await page.evaluate(() => {
+    window.player = new window.P.Player(document.querySelector('#app')!, { showStatus: false });
+    window.player.reset({ channels: { order: [], items: {} }, settings: { steps: 1000 } });
+  });
+  for (const width of [320, 440, 650, 900]) {
+    await page.setViewportSize({ width, height: 740 });
+    const tops = await page.evaluate(async () => {
+      const xy = { dtype: 'f32' as const, shape: [1, 2], data: Float32Array.of(0, 0) };
+      const positions = [];
+      for (const step of [99, 100, 101, 110]) {
+        window.player.pushFrame({ step, t: step / 10, channels: { flock: { kind: 'points', xy } } });
+        await new Promise(requestAnimationFrame);
+        positions.push(document.querySelector('canvas')!.getBoundingClientRect().top);
+      }
+      return positions;
+    });
+    expect(new Set(tops).size, `canvas at ${width}px: ${tops}`).toBe(1);
+    await expect(page.locator('.cxp-live')).toBeInViewport();
+    await expect(page.locator('.cxp-seek')).toHaveAttribute('aria-valuetext', 'step 110 / 1000 · t 11');
+  }
+});
+
 for (const name of interopNames) {
   test(`replays ${name}, recorded by the chaox runtime`, async ({ page }) => {
     await setup(page);
@@ -555,6 +579,54 @@ test('low-memory playback keeps the timeline and exports identical at high scree
   expect(result[1].state).toEqual(result[0].state);
   expect(result[1].bytes).toBeGreaterThan(5000);
   expect(result[1].digest).toEqual(result[0].digest);
+});
+
+test('changing inspection details leave the fitted canvas in place', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 660 });
+  await setup(page);
+  await page.evaluate(() => {
+    document.getElementById('app')!.style.height = '100vh';
+    window.player.setFill(true);
+    window.player.reset({ channels: { order: [], items: {} } });
+  });
+  const push = (step: number) =>
+    page.evaluate((step) => {
+      window.player.pushFrame({
+        step,
+        t: step,
+        metrics: [['speed', step]],
+        channels: {
+          flock: {
+            kind: 'points',
+            bounds: [0, 0, 10, 10],
+            xy: { dtype: 'f32', shape: [1, 2], data: new Float32Array([step + 1, 5]) },
+            label: step === 1 ? 'bird '.repeat(16) : 'A',
+            heading: 0,
+            sight: 1,
+            wrap: true,
+          },
+        },
+      });
+    }, step);
+  await push(0);
+  await settle(page);
+  const canvas = page.locator('.cxp-plot-spatial canvas');
+  const detail = page.locator('.cxp-inspect-value');
+  await canvas.press(']');
+  await expect(detail).toContainText('A · x 1');
+  const initial = await canvas.boundingBox();
+  await push(1);
+  await expect(detail).toContainText('bird');
+  expect(await canvas.boundingBox()).toEqual(initial);
+  expect(
+    await detail.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
+    }),
+  ).toBeGreaterThan(0);
+  await push(2);
+  await expect(detail).toContainText('A · x 3');
+  expect(await canvas.boundingBox()).toEqual(initial);
 });
 
 test('inspects a moving ID across layers, then seeks on the chart timeline', async ({ page }) => {
