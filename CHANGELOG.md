@@ -2,6 +2,12 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
+## 0.45.1 (2026-12-29)
+
+- The footer ends with Terms, Privacy, Support and Preferences, in that order. Preferences was "Analytics preferences".
+- A visitor who reports a copy of their work is led to the installation's support page when its support link is one.
+- The shared packages are 0.1.8.
+
 ## 0.45.0 (2026-12-29)
 
 - Use the shared 0.1.7 backend, worker and browser packages together. The
