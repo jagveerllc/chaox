@@ -85,7 +85,7 @@ public sealed class RecordingRowsAndErrorsTests
     [Fact]
     public void Problems_BecomeToolErrors_WithLinksWhereAPersonCanAct()
     {
-        const string upgrade = "https://account.example.com/billing?product=chaox";
+        const string upgrade = "https://account.example.com/plans?product=chaox";
         const string usagePage = "https://account.example.com/usage?product=chaox";
         ToolErrorException From(Exception exception) => ToolErrors.From(exception, TestAccounts.Links);
 

@@ -181,7 +181,7 @@ public class WorkspacesClaimApiTests : IAsyncLifetime
         var refused = await ada.PostAsJsonAsync("/api/workspaces/ada/simulations", new { name = "Two", sourceCode = Source });
 
         var problem = await ShouldBeProblemAsync(refused, HttpStatusCode.PaymentRequired, "limit-reached");
-        Text(problem.GetProperty("links"), "upgrade").Should().StartWith("https://account.example.com/billing?product=chaox");
+        Text(problem.GetProperty("links"), "upgrade").Should().StartWith("https://account.example.com/plans?product=chaox");
     }
 
     private static string Acme(string slug, string name, long revision, string? plan = null, string role = "member") =>

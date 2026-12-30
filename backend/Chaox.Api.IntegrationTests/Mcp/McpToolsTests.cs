@@ -820,7 +820,7 @@ public class McpToolsTests
         var feature = await (await McpRpc.WithKeyAsync(noCloud.CreateClient())).ErrorAsync("run_simulation", new { code = McpTools.Source });
 
         limit["code"]!.GetValue<string>().Should().Be("limit-reached");
-        limit["links"]!["upgrade"]!.GetValue<string>().Should().StartWith("https://account.example.com/billing?product=chaox");
+        limit["links"]!["upgrade"]!.GetValue<string>().Should().StartWith("https://account.example.com/plans?product=chaox");
         limit["detail"]!["limit"]!.GetValue<string>().Should().Be("concurrent_cloud_runs");
         feature["code"]!.GetValue<string>().Should().Be("feature-not-included");
     }

@@ -1179,7 +1179,7 @@ describe('SimulationEditPageComponent', () => {
       expect(view.component.serverMenuOpen()).toBe(false);
       expect(view.runRequests()).toHaveLength(0);
       expect(warning).toHaveBeenCalledWith(expect.stringContaining('plan'), 6000, [
-        { label: 'Upgrade', href: expect.stringContaining('/billing') },
+        { label: 'Upgrade', href: expect.stringContaining('/plans') },
       ]);
       // Checks need no plan feature.
       expect(view.query('check')).not.toBeNull();

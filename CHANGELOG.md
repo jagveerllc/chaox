@@ -2,6 +2,13 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
+## 0.45.2 (2026-12-30)
+
+- The account menu has one link to Accounts, **Account**. Billing and usage are in the menu of the page it opens.
+- What offers a larger plan leads to the page in Accounts where plans are compared. This needs Accounts 0.43.0: update it first.
+- The cloudrunner and objstore images are built on Debian 13, because Google no longer updates the base image from Debian 12.
+- The shared packages are 0.1.9.
+
 ## 0.45.1 (2026-12-29)
 
 - The footer ends with Terms, Privacy, Support and Preferences, in that order. Preferences was "Analytics preferences".
