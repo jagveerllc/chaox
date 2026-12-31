@@ -30,6 +30,10 @@ curl -fsS -o "$work/index.html" "$base/"
 grep -q '<app-root' "$work/index.html" || fail "the web app's index" "$work/index.html"
 echo "ok    the web app's index"
 
+curl -fsS -o "$work/licenses.txt" "$base/3rdpartylicenses.txt"
+grep -q '^License: ' "$work/licenses.txt" || fail "the licenses of the web app's npm dependencies"
+echo "ok    the licenses of the web app's npm dependencies"
+
 curl -fsS -D "$work/player-headers" -o /dev/null "$base/player/"
 grep -qi '^content-security-policy: sandbox allow-scripts' "$work/player-headers" ||
 	fail "the player page's sandboxing policy" "$work/player-headers"
