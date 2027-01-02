@@ -77,6 +77,9 @@ const chaoxTheme = EditorView.theme({
   '.cm-panels.cm-panels-bottom': {
     borderTop: '1px solid var(--color-line)',
   },
+  '.cm-panels .cm-textfield': {
+    border: '1px solid var(--color-line-field)',
+  },
   '.cm-searchMatch': {
     backgroundColor: 'color-mix(in srgb, var(--color-warning) 25%, transparent)',
   },

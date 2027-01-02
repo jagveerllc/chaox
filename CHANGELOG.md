@@ -2,6 +2,12 @@
 
 Changes for people using Chaox, agents and self-hosters.
 
+## 0.45.4 (2027-01-02)
+
+- Text fields and lists have an edge that is easy to see on both themes, with at least 3:1 against what is around them (WCAG 1.4.11). So do those of the player and of the code editor's search.
+- `marked`, CodeMirror's view and `httpx2` are updated.
+- The shared packages are 0.1.11.
+
 ## 0.45.3 (2026-12-30)
 
 - Sweeps leave one server run free for people wherever the plan allows two or more at once, also when the plan changes during a sweep. A plan without server
